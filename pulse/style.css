@@ -58,3 +58,21 @@ iframe{border:none;width:100%;height:78vh;border-radius:16px}#liveBody{max-width
 @media(max-width:520px){.single.frame .bubble{width:229px}.single.name .bubble{font-size:22px}.brand{flex-shrink:0}#login{max-width:46%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}}
 #jumpShelf{display:none}@media(max-width:940px){#jumpShelf{display:block;padding:6px 12px;font-size:13px}.intro>div{width:100%}.intro{row-gap:6px}}
 .tile.readOnly:disabled{opacity:1;cursor:default;filter:none}.tile.readOnly:active{filter:none}
+#replay{color:#fbe1a9;background:#29372a;border-color:#5e593c;width:100%;margin-bottom:10px}
+#offers .itemAction{width:auto;max-width:44%;min-width:92px;font-size:13px;padding:6px;border-radius:8px}
+#offers .gold{margin:12px 0;width:100%}
+.availability{font-size:12px;color:#b0c9bd;padding:8px;text-align:center}
+.scene{isolation:isolate;overflow:hidden;min-height:230px}
+#setTitle{z-index:5}
+.chat-collection-back,.chat-collection-front{position:absolute;display:block;pointer-events:none}
+.chat-collection-back{inset:0;width:100%;height:100%;z-index:0;border-radius:inherit}
+.chat-collection-front{left:calc(0px - var(--collection-bleed));top:calc(0px - var(--collection-bleed));z-index:4}
+[data-collection-frame]>.chat-collection-front{z-index:1}
+[data-collection-frame][data-collection-painted]>.chat-slot-frame{opacity:0!important}
+[data-collection-frame]{min-height:100px}
+[data-collection-entering="pixel"]{visibility:hidden}
+[data-collection-painted=letter]>.chat-slot-charm{background-image:url('art/collection-seal.webp')!important}
+.bubble>.chat-name,.bubble>.chat-text,.bubble>.chat-slot-charm{z-index:2}
+@media(prefers-reduced-motion:no-preference){.arrival{animation:arrive .48s cubic-bezier(.2,.8,.2,1) both}}
+@keyframes arrive{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(max-width:940px){nav{display:grid;grid-template-columns:1fr 1fr;gap:4px}.scene{min-height:195px}#offers .slotPick{grid-template-columns:1fr}#offers .slotPick span{font-size:11px}}
