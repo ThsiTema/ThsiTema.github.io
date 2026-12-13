@@ -36,7 +36,17 @@ function chooseMode(key,slot='all'){
 function current(){
  following=true;parts=worn();draw()
 }
+function ownedParts(p){
+ return Object.fromEntries(Object.entries(p).filter(([slot,id])=>own(id)?.slotKey===slot))
+}
 function tryOn(p){
+ if(session){
+  if(!data)return;
+  const allowed=ownedParts(p);
+  if(!Object.keys(allowed).length)return;
+  if(Object.keys(allowed).length<Object.keys(p).length)toast('Примерены только собранные вещи');
+  p={...worn(),...allowed}
+ }
  following=false;parts={...p};draftAvailable=true;persist();draw();
  if(matchMedia('(max-width:940px)').matches)$('sample').scrollIntoView({block:'center',behavior:'smooth'})
 }
@@ -72,22 +82,33 @@ function preview(){
  $('apply').textContent='Надеть из инвентаря · '+list.length;
  $('reset').textContent=data?'Вернуть надетое':'Сбросить';
  $('reset').disabled=!!data&&!changed;
- $('draft').hidden=!data||!draftAvailable||!following||!draft.parts||compare(actual,draft.parts);
+ $('draft').hidden=!data||!draftAvailable||!following||!draft.parts||!Object.keys(ownedParts(draft.parts)).length||compare(actual,{...actual,...ownedParts(draft.parts)});
  const missing=ids.some(i=>!art(i));
  $('hint').textContent=(missing?'Для части предметов нет изображения. ':'')+(data?(changed?'Стрелкой отмечена примерка. Изменения появятся в чате после нажатия «Надеть».':'Выбери предмет в гардеробе или нажми на нужное место в списке.'):'Войди по коду, чтобы увидеть свои вещи и цены. Примерять можно без входа.');
 }
 function draw(){
- if(data&&following)parts=worn();
+ if(session&&!data){
+  $('modes').hidden=$('tabs').hidden=$('ownedLabel').hidden=$('equipment').hidden=$('apply').hidden=$('draft').hidden=true;
+  $('cards').replaceChildren(el('p','Жду инвентарь от Pulse…','empty'));
+  $('count').textContent='';$('sample').replaceChildren();$('setTitle').textContent='Подключение';$('hint').textContent='';$('save').disabled=$('reset').disabled=true;
+  return
+ }
+ $('save').disabled=false;
+ if(data){
+  if(!['mine','shop','sets'].includes(mode))mode='mine';
+  parts=following?worn():{...worn(),...ownedParts(parts)};
+ }
  preview();
  const saved=page==='saved',sets=(!data?mode!=='all':mode==='sets')||saved,query=$('search').value.trim().toLowerCase();
  const all=new Map(items);
  for(const i of [...(data?.owned||[]),...(data?.shop||[])])all.set(i.id,{...i,slot:i.slotKey});
- const modes=data?{mine:'Мои вещи',shop:'Магазин',sets:'Коллекции',all:'Все вещи'}:{sets:'Коллекции',all:'Все вещи'};
+ const modes=data?{mine:'Мои вещи',shop:'Магазин',sets:'Коллекции'}:{sets:'Коллекции',all:'Каталог'};
+ const collections=data?catalog.sets.filter(i=>Object.keys(ownedParts(i.parts)).length):catalog.sets;
  const group=data?mode:mode==='all'?'all':'sets';
  const pool=[...all.values()].filter(i=>group==='mine'?own(i.id):group==='shop'?shop(i.id):true);
  $('modes').hidden=saved;
  $('modes').replaceChildren(...Object.entries(modes).map(([k,v])=>{
- const count=k==='mine'?data.owned?.length:k==='shop'?data.shop?.length:k==='sets'?catalog.sets.length:all.size;
+ const count=k==='mine'?data.owned?.length:k==='shop'?data.shop?.length:k==='sets'?collections.length:all.size;
  const b=btn(v+' '+(count??0),()=>chooseMode(k));b.setAttribute('aria-pressed',k===group);return b}));
  $('tabs').hidden=sets;
  $('tabs').replaceChildren(...['all',...slots].map(k=>{
@@ -96,11 +117,11 @@ function draw(){
  }));
  $('ownedLabel').hidden=saved||group!=='shop'||!data;
  $('owned').checked=onlyAffordable;
- document.querySelector('.shelf h2').textContent=saved?'Мои сборки':'Гардероб';
+ document.querySelector('.shelf h2').textContent=saved?'Мои сборки':!data?'Примерочная':group==='shop'?'Магазин':'Гардероб';
  const fits=i=>i.name.toLowerCase().includes(query)||(i.parts&&Object.values(i.parts).some(id=>title(id).toLowerCase().includes(query)));
  const rank=i=>own(i.id)?.equipped?0:own(i.id)?1:shop(i.id)?2:3;
  const score=i=>Object.values(i.parts).filter(own).length;
- let rows=sets?[...(saved?looks:catalog.sets)]:pool.filter(i=>(tab==='all'||tab===i.slot)&&(!onlyAffordable||i.price<=budget()));
+ let rows=sets?[...(saved?looks:collections)]:pool.filter(i=>(tab==='all'||tab===i.slot)&&(!onlyAffordable||i.price<=budget()));
  rows=rows.filter(fits);
  if(!sets)rows.sort((a,b)=>rank(a)-rank(b)||slots.indexOf(a.slot)-slots.indexOf(b.slot)||(a.price||0)-(b.price||0));
  else if(data&&!saved)rows.sort((a,b)=>score(b)-score(a));
@@ -108,18 +129,17 @@ function draw(){
  const cards=$('cards');cards.replaceChildren();
  if(!rows.length){
  const empty=el('div','','empty');empty.append(el('p',saved&&!looks.length?'Сохрани первую сборку в мастерской.':group==='mine'&&!query?'В этой категории пока нет вещей.':'Здесь пока ничего нет.'));
- if(!saved)empty.append(btn('Показать все вещи',()=>chooseMode('all')));cards.append(empty)
+ if(!saved)empty.append(data?(group==='mine'?btn('В магазин',()=>chooseMode('shop',tab)):btn('К моим вещам',()=>chooseMode('mine'))):btn('В каталог',()=>chooseMode('all')));cards.append(empty)
  }
- let last=-1;
+
  for(const i of rows){
  const p=i.parts||{...parts,[i.slot]:i.id},active=compare(p,parts),equipped=data&&(i.parts?compare(p,worn()):own(i.id)?.equipped);
- if(!sets&&data&&group==='all'&&last!==rank(i)){
- last=rank(i);cards.append(el('h3',['Надето сейчас','Из инвентаря','Можно купить','Только примерка'][last],'groupLabel'))
- }
  const wrap=el('article','','itemCard'),n=btn('',()=>tryOn(p),'tile');
- n.setAttribute('aria-pressed',active);n.title='Примерить «'+i.name+'»';
+ n.setAttribute('aria-pressed',active);const blocked=data&&(!sets?!own(i.id):!score(i));
+ if(blocked){n.disabled=true;n.classList.add('readOnly')}
+ else n.title='Примерить «'+i.name+'»';
  const m=el('div','','mini');
- if(i.parts)m.append(sample(p,true));
+ if(i.parts)m.append(sample(data?ownedParts(p):p,true));
  else if(art(i.id)){
   m.classList.add('single',i.slot);
   const swatch=sample({[i.slot]:i.id},true);
@@ -134,6 +154,7 @@ function draw(){
  else if(!sets&&own(i.id))line.append(el('b','Моё','mine'));
  else if(active)line.append(el('b','Примерка','tested'));
  n.append(m,line,el('span',desc));wrap.append(n);
+ if(sets&&data&&score(i)>0&&score(i)<Object.keys(p).length)wrap.append(btn('Примерить собранное',()=>tryOn(p),'itemAction'));
  if(saved)wrap.append(btn('Удалить',()=>{if(confirm('Удалить сборку «'+i.name+'» с этого устройства?')){looks=looks.filter(x=>x!==i);write(localStorage,'looks',looks);draw()}},'quiet'));
  else if(!sets&&data){
  let action;
