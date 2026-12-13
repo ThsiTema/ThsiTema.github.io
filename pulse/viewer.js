@@ -1586,7 +1586,7 @@ function showConnection(text, retry = false) {
   get('retry-connection').hidden = !retry;
 }
 
-async function refresh() {
+async function refresh(pushed) {
   clearTimeout(sync);
   if (!opened || !playerVisible || document.hidden || busy) return;
   const current = ++fetchGeneration;
@@ -1600,7 +1600,7 @@ async function refresh() {
   }
   let connection = 'Pulse сейчас недоступен';
   try {
-    const payload = await request('/state');
+    const payload = pushed?.status ? pushed : await request('/state');
     if (current !== fetchGeneration || !opened || !playerVisible) return;
     state = payload.status === 'online' ? payload : null;
     if (payload.status === 'unauthorized') connection = 'Жду обновления сессии Twitch';
@@ -1618,7 +1618,7 @@ async function refresh() {
   }
   showConnection(state ? 'На связи' : connection, !state);
   render();
-  sync = setTimeout(refresh, state ? 4500 : 9000);
+  sync = setTimeout(refresh, state ? (pushed?.status ? 24000 : 6500) : 9000);
 }
 
 async function run(action, args, onSuccess) {
@@ -1987,7 +1987,9 @@ if (mobile) {
 }
 
 window.addEventListener('message', e=>{
-  if(e.origin!==location.origin||e.source!==parent||!e.data?.session)return;
+  if(e.origin!==location.origin||e.source!==parent)return;
+  if(e.data?.update && token){refresh(e.data.update);return}
+  if(!e.data?.session)return;
   token=e.data.session;
   refresh();
 });
