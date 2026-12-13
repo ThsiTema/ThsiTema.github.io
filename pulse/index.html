@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://desktop-lh488fg.tailb4aae4.ts.net:8443; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Лесной домик · Мастерская Темыча</title><link rel="icon" href="art/lantern.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="items.css"><script defer src="catalog.js"></script><script defer src="site.js"></script></head>
+<body><header><div class="bar"><a href="./" class="brand"><img src="art/lantern.webp" alt="">Лесной домик</a><nav><button id="studio">Мастерская</button><button id="saved">Мои сборки</button><button id="live">Панель эфира</button></nav><button id="login">Войти через Twitch</button></div></header>
+<main><section id="work">
+<div class="intro"><div><small>ТЕМЫЧ &nbsp; / &nbsp; ЧАТ НА TWITCH</small><h1>Оформление чата</h1></div><span id="account"></span></div>
+<div class="layout"><aside><div class="scene"><span id="setTitle"></span><div id="sample"></div></div>
+<div class="editor"><label>Ник для примерки<input id="nick" maxlength="25" autocomplete="off"></label><label>Сообщение<textarea id="message" rows="2" maxlength="250"></textarea></label>
+<div class="row"><button id="save" class="gold">Сохранить сборку</button><button id="reset">Сбросить</button></div>
+<button id="apply" hidden>Надеть доступные предметы</button><p id="hint"></p></div></aside>
+<section class="shelf"><div class="row"><h2>Гардероб</h2><input id="search" type="search" placeholder="Найти по названию" aria-label="Поиск по названию"></div>
+<div id="tabs"></div><div class="row"><span id="count"></span><label id="ownedLabel" hidden><input id="owned" type="checkbox"> Только мои</label></div><div id="cards"></div></section></div></section>
+<section id="panel" hidden><div class="intro"><h1>Панель эфира</h1><a href="https://www.twitch.tv/thistemich" target="_blank" rel="noopener">Открыть Twitch ↗</a></div><div id="liveBody"></div></section>
+<footer>Лесной домик Темыча · <a href="https://www.twitch.tv/thistemich">Twitch</a><button id="info">Как это работает</button></footer></main>
+<dialog id="modal"><button id="closeModal" aria-label="Закрыть">×</button><h2 id="heading"></h2><div id="body"></div></dialog><div id="toast" role="status" hidden></div></body></html>

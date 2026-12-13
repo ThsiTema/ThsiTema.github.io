@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Лесной домик · Играть</title>
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="extension.css">
+  <script defer src="viewer.js"></script>
+</head>
+<body>
+  <button id="launch" class="launch" aria-expanded="false" aria-controls="widget">
+    <img class="token" src="art/lantern.webp" width="38" height="38" alt=""> Играть
+  </button>
+  <main id="widget" class="widget" hidden>
+    <header class="widget-header">
+      <div>
+        <h1>Лесной домик</h1>
+        <p id="connection" role="status">Подключение…</p>
+        <button id="retry-connection" class="secondary" type="button" hidden>Подключиться снова</button>
+      </div>
+      <button id="close" class="close" type="button" aria-label="Свернуть">×</button>
+    </header>
+    <nav id="site-nav" class="site-nav" aria-label="Навигация" hidden>
+      <button id="site-back" class="secondary" type="button"></button>
+      <span id="site-location" aria-current="page"></span>
+    </nav>
+    <div id="contents">
+      <section id="identity" class="card" hidden>
+        <p>Разреши доступ к аккаунту, чтобы голосовать, играть и пользоваться своим балансом.</p>
+        <button id="link" class="primary" type="button">Подключить аккаунт</button>
+      </section>
+      <section id="home" aria-label="Главная">
+        <section id="live-shortcuts" aria-labelledby="live-shortcuts-title" hidden>
+          <h2 id="live-shortcuts-title">Сейчас в эфире</h2>
+          <div id="event-cards"></div>
+          <form id="guess" class="card live-prompt" hidden>
+            <h3 id="quiz-title">Аниме-квиз</h3>
+            <label id="quiz-answer-label" for="answer">Название аниме</label>
+            <input id="answer" type="text" maxlength="120" autocomplete="off" required>
+            <button class="primary" type="submit">Ответить</button>
+          </form>
+          <section id="signup" class="card live-prompt" hidden>
+            <p class="signup-label">Набор на игру</p>
+            <h3 id="signup-title"></h3>
+            <p id="signup-status"></p>
+            <button id="signup-action" class="primary" type="button"></button>
+            <details id="signup-roster" hidden><summary>Посмотреть состав</summary><ul></ul></details>
+          </section>
+          <form id="story-answer" class="card live-prompt" hidden>
+            <h3>Сказка</h3>
+            <label for="story-text"></label>
+            <input id="story-text" type="text" maxlength="80" autocomplete="off" required>
+            <button type="submit" class="primary">Предложить фразу</button>
+          </form>
+          <form id="run-story-answer" class="card live-prompt" hidden>
+            <h3>Ответить на вопрос сюжета</h3>
+            <label for="run-story-text"></label>
+            <input id="run-story-text" type="text" maxlength="130" autocomplete="off" required>
+            <button type="submit" class="primary">Отправить ответ</button>
+          </form>
+        </section>
+        <nav class="community-links" aria-label="Telegram">
+          <a class="secondary" href="https://t.me/thistemich" target="_blank" rel="noopener noreferrer">Лесной эфир<span aria-hidden="true">↗</span></a>
+          <a class="secondary" href="https://t.me/thistemichchat" target="_blank" rel="noopener noreferrer">Лесной чат<span aria-hidden="true">↗</span></a>
+        </nav>
+        <div id="action-index" hidden>
+          <p id="control-loading" class="empty" role="status" hidden></p>
+          <button id="retry-controls" class="secondary" type="button" hidden>Загрузить снова</button>
+          <div id="home-wallet" class="home-wallet card" hidden>
+            <div><span>Баланс</span><strong id="home-balance"></strong></div>
+            <button id="quick-transfer" class="secondary" type="button" hidden>Передать ешки</button>
+          </div>
+          <div id="control-groups" class="forest-gallery"></div>
+        </div>
+      </section>
+      <section id="live" aria-label="Событие" hidden>
+        <p id="empty" class="empty" hidden>Это событие уже завершилось.</p>
+        <section id="poll" class="card" hidden>
+          <h2 id="poll-title">Голосование</h2>
+          <p id="poll-native" hidden>Голосование уже открыто над чатом.</p>
+          <div id="choices" class="choices"></div>
+        </section>
+        <section id="coin" class="card" hidden>
+          <div class="line"><h2>Монетка</h2><time id="coin-clock"></time></div>
+          <p id="coin-balance" class="game-funds"></p>
+          <p id="coin-status" aria-live="polite"></p>
+          <form id="bet">
+            <fieldset class="choices"><legend>Выбери сторону</legend>
+              <label><input type="radio" name="side" value="0" checked><span>Орёл</span></label>
+              <label><input type="radio" name="side" value="1"><span>Решка</span></label>
+            </fieldset>
+            <label for="stake">Ставка в ешках</label>
+            <input id="stake" type="number" inputmode="numeric" min="4" step="1" required placeholder="25">
+            <button class="primary" type="submit">Поставить</button>
+          </form>
+        </section>
+      </section>
+
+      <section id="shop-heading" aria-labelledby="shop-title" hidden>
+        <header class="action-mast" data-art="orders">
+          <h2 id="shop-title" tabindex="-1">Магазин</h2>
+          <p id="shop-balance"></p>
+          <p id="shop-budget" hidden></p>
+        </header>
+        <div class="feature-links shop-tabs" role="group" aria-label="Разделы магазина">
+          <button id="shop-designs" class="secondary" type="button">Оформления</button>
+          <button id="shop-actions" class="secondary" type="button">Действия</button>
+        </div>
+      </section>
+
+      <section id="control-section" aria-labelledby="control-section-title" hidden>
+        <header id="control-section-mast" class="action-mast">
+          <h2 id="control-section-title" tabindex="-1"></h2>
+          <p id="control-section-subtitle"></p>
+        </header>
+        <div id="section-feature"></div>
+        <div id="control-section-actions"></div>
+      </section>
+
+      <section id="control-detail" aria-labelledby="control-title" hidden>
+        <header id="control-detail-mast" class="action-mast">
+          <h2 id="control-title" tabindex="-1"></h2>
+          <p id="control-price" hidden></p>
+          <p id="control-description" hidden></p>
+        </header>
+        <div id="detail-navigation" class="detail-navigation" hidden></div>
+        <div id="crash-funds" class="card game-funds" hidden>
+          <p id="crash-balance"></p>
+          <p id="crash-bank"></p>
+        </div>
+        <aside id="upload-instructions" class="card" hidden>
+          <p id="upload-caption"></p>
+          <a class="secondary" href="https://discord.gg/yG7vbyksC5" target="_blank" rel="noopener noreferrer">Открыть Discord</a>
+        </aside>
+        <p id="control-selection" class="card" hidden></p>
+        <div id="roll-quote" class="card game-funds" hidden>
+          <p id="roll-balance"></p>
+          <p id="roll-total"></p>
+        </div>
+        <p id="control-offer" class="card" hidden></p>
+        <form id="control-form" class="card" hidden>
+          <div id="control-fields"></div>
+          <p id="refund-quote" class="game-funds" role="status" hidden></p>
+          <div class="control-footer">
+            <button id="control-submit" class="primary" type="submit"></button>
+            <button id="control-alternate" class="secondary" type="submit" hidden></button>
+          </div>
+        </form>
+        <section id="roll-result" class="card" aria-label="Выпадение" hidden>
+          <div id="roll-reel" aria-hidden="true" hidden>
+            <div id="roll-track"></div>
+          </div>
+          <p id="roll-outcome" class="response-text" role="status"></p>
+          <ul id="roll-awards" hidden></ul>
+        </section>
+        <section id="control-results" aria-label="Результат" hidden>
+          <div id="control-data" class="card site-result" aria-live="polite"></div>
+          <nav id="control-pager" class="pager" aria-label="Страницы списка" hidden>
+            <button type="button" class="secondary" data-page="previous" aria-label="Предыдущая страница">‹</button>
+            <p aria-live="polite"></p>
+            <button type="button" class="secondary" data-page="next" aria-label="Следующая страница">›</button>
+          </nav>
+        </section>
+      </section>
+
+      <section id="badge-screen" aria-labelledby="badge-title" hidden>
+        <header class="action-mast" data-art="profile">
+          <h2 id="badge-title" tabindex="-1">Значки</h2>
+          <p id="badge-mode"></p>
+        </header>
+        <section id="badge-current" class="card" aria-labelledby="badge-current-title">
+          <h3 id="badge-current-title">На сообщениях</h3>
+          <div id="badge-active"></div>
+        </section>
+        <div id="badge-modes" class="feature-links">
+          <button id="badge-auto" class="secondary" type="button">Автовыбор</button>
+          <button id="badge-hide" class="secondary" type="button">Скрыть все</button>
+        </div>
+        <section id="badge-manual" class="card">
+          <div id="badge-picker"></div>
+          <div class="badge-save-row">
+            <small id="badge-count" aria-live="polite"></small>
+            <button id="badge-save" class="primary" type="button">Сохранить выбор</button>
+          </div>
+        </section>
+        <p id="badge-empty" class="empty" role="status" hidden></p>
+      </section>
+
+      <section id="wallet" aria-labelledby="wallet-title" hidden>
+        <header id="wallet-mast" class="action-mast" data-art="design">
+          <h2 id="wallet-title" tabindex="-1"></h2>
+        </header>
+        <div id="wardrobe-tools" class="detail-navigation" hidden></div>
+        <div id="shop-categories" class="detail-navigation" hidden></div>
+        <ul id="design-list"></ul>
+        <nav id="wallet-pager" class="pager" aria-label="Страницы оформлений" hidden>
+          <button type="button" class="secondary" data-page="previous" aria-label="Предыдущая страница">‹</button>
+          <p aria-live="polite"></p>
+          <button type="button" class="secondary" data-page="next" aria-label="Следующая страница">›</button>
+        </nav>
+      </section>
+    </div>
+    <p id="notice" role="status" aria-live="polite" hidden></p>
+  </main>
+</body>
+</html>
