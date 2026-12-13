@@ -7,7 +7,7 @@
   <title>Лесной домик · Играть</title>
   <meta name="referrer" content="no-referrer">
   <link rel="stylesheet" href="extension.css">
-  <script defer src="viewer.js?v=2"></script>
+  <script defer src="viewer.js?v=3"></script>
 </head>
 <body>
   <button id="launch" class="launch" aria-expanded="false" aria-controls="widget">
@@ -32,6 +32,7 @@
         <button id="link" class="primary" type="button">Подключить аккаунт</button>
       </section>
       <section id="home" aria-label="Главная">
+        <div class="detail-tabs" id="wardrobe-shortcuts"><button class="secondary" data-open="mine">Мои вещи</button><button class="secondary" data-open="shop">Купить оформление</button><button class="secondary" data-open="sets">Коллекции</button></div>
         <section id="live-shortcuts" aria-labelledby="live-shortcuts-title" hidden>
           <h2 id="live-shortcuts-title">Сейчас в эфире</h2>
           <div id="event-cards"></div>

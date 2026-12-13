@@ -4,10 +4,12 @@ const el=(tag,t='',cls='')=>{const n=document.createElement(tag);n.className=cls
 const btn=(t,f,cls)=>{const n=el('button',t,cls);n.onclick=f;return n};
 function read(store,k,d){try{return JSON.parse(store.getItem('forest:'+k))??d}catch{return d}}
 function write(store,k,v){try{store.setItem('forest:'+k,JSON.stringify(v));return true}catch{toast('Браузер запретил сохранение');return false}}
-let draft=read(localStorage,'draft',{}),looks=read(localStorage,'looks',[]),tab='sets',page='studio',session=read(localStorage,'session',null),data=null,pair=null,job=0,toastTimer,applying=false;
+let draft=read(localStorage,'draft',{}),looks=read(localStorage,'looks',[]),tab='all',page='studio',session=read(localStorage,'session',null),data=null,pair=null,job=0,toastTimer,applying=false;
 let parts=draft.parts||{...catalog.sets[0].parts};
 $('nick').value=draft.nick??'forest_ranger';$('message').value=draft.message??'Всем привет! Как ваши дела?';
-const persist=()=>write(localStorage,'draft',{parts,nick:$('nick').value,message:$('message').value});
+const persist=()=>{
+ draft={parts:{...parts},nick:$('nick').value,message:$('message').value};write(localStorage,'draft',draft)
+};
 const own=id=>data?.owned?.find(i=>i.id===id);
 const match=p=>catalog.sets.find(s=>Object.keys(s.parts).every(k=>s.parts[k]===p[k]));
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
@@ -15,40 +17,162 @@ function sample(p,mini=false){
  const b=el('div','','bubble');
  for(const [k,c] of Object.entries({background:'slot-background',frame:'slot-frame',name:'name',text:'text',charm:'slot-charm'})){
  const n=el('span',k==='name'?(mini?'Темыч':$('nick').value||'Зритель'):k==='text'?(mini?'Привет, чат!':$('message').value||'Привет!'):'','chat-'+c);
- if(items.get(p[k])?.slot===k)n.dataset.item=p[k];b.append(n)}
+ if(art(p[k])?.slot===k)n.dataset.item=art(p[k]).id;b.append(n)}
  return b
 }
+const slots=Object.keys(labels).slice(1);
+const worn=()=>Object.fromEntries((data?.owned||[]).filter(i=>i.equipped).map(i=>[i.slotKey,i.id]));
+const shop=id=>data?.shop?.find(i=>i.id===id);
+const art=id=>items.get(id?.replace(/^gold:/,''));
+const title=id=>own(id)?.name||shop(id)?.name||art(id)?.name||'Без оформления';
+const compare=(p,q)=>slots.every(k=>p[k]===q[k]);
+const budget=()=>data?.unlimited?Infinity:(data?.purchaseLimit??data?.balance??0);
+let mode='sets',following=true,identity='',draftAvailable=false,onlyAffordable=false;
+function chooseMode(key,slot='all'){
+ mode=key;tab=slot;$('search').value='';onlyAffordable=false;
+ if(page==='saved')select('studio');else draw();
+ if(slot!=='all'&&matchMedia('(max-width:940px)').matches)document.querySelector('.shelf').scrollIntoView({behavior:'smooth'})
+}
+function current(){
+ following=true;parts=worn();draw()
+}
+function tryOn(p){
+ following=false;parts={...p};draftAvailable=true;persist();draw();
+ if(matchMedia('(max-width:940px)').matches)$('sample').scrollIntoView({block:'center',behavior:'smooth'})
+}
+function available(id){
+ if(own(id)?.equipped)return 'Надето';
+ if(own(id))return 'В инвентаре';
+ if(shop(id))return shop(id).price+' ешек';
+ return data?'Только примерка':'Примерка'
+}
 function preview(){
- $('sample').replaceChildren(sample(parts));$('setTitle').textContent=match(parts)?.name||'Своя сборка';
- const ids=Object.values(parts),available=ids.filter(i=>own(i)&&!own(i).equipped);
- $('apply').hidden=!data||!available.length;$('apply').disabled=applying;
- $('apply').textContent='Надеть доступные предметы · '+available.length;
- $('hint').textContent=data?'В инвентаре '+ids.filter(own).length+' из '+ids.length+'. Покупки доступны в панели эфира.':'Примерка видна только тебе. Сборки сохраняются в этом браузере.';
+ const actual=worn(),changed=!!data&&!compare(actual,parts);
+ $('sample').replaceChildren(sample(parts));
+ $('setTitle').textContent=(data&&!changed?'Сейчас в чате':'Примерка')+(match(parts)?' · '+match(parts).name:'');
+ $('equipment').hidden=!data;
+ $('equipment').replaceChildren();
+ if(data){
+ const head=el('div','','row');
+ head.append(el('h2','Сейчас надето'),el('span',Object.keys(actual).length+' из 5'));
+ $('equipment').append(head);
+ for(const k of slots){
+ const id=actual[k],previewId=parts[k],row=el('div','','slotRow');
+ const pick=btn('',()=>chooseMode('mine',k),'slotPick');
+ pick.append(el('span',labels[k]),el('strong',id?title(id):'Пусто'));
+ if(previewId&&id!==previewId)pick.append(el('em','→ '+title(previewId)+' · '+available(previewId)));
+ row.append(pick);
+ if(id){const remove=btn('Снять',()=>transact(id,'remove'),'quiet');remove.disabled=applying;remove.setAttribute('aria-label','Снять «'+title(id)+'»');row.append(remove)}
+ else row.append(btn('Выбрать',()=>chooseMode('mine',k),'quiet'));
+ $('equipment').append(row)
+ }
+ }
+ const ids=Object.values(parts).filter(Boolean),list=ids.filter(i=>own(i)&&!own(i).equipped);
+ $('apply').hidden=!data||!list.length;$('apply').disabled=applying;
+ $('apply').textContent='Надеть из инвентаря · '+list.length;
+ $('reset').textContent=data?'Вернуть надетое':'Сбросить';
+ $('reset').disabled=!!data&&!changed;
+ $('draft').hidden=!data||!draftAvailable||!following||!draft.parts||compare(actual,draft.parts);
+ const missing=ids.some(i=>!art(i));
+ $('hint').textContent=(missing?'Для части предметов нет изображения. ':'')+(data?(changed?'Стрелкой отмечена примерка. Изменения появятся в чате после нажатия «Надеть».':'Выбери предмет в гардеробе или нажми на нужное место в списке.'):'Войди по коду, чтобы увидеть свои вещи и цены. Примерять можно без входа.');
 }
 function draw(){
+ if(data&&following)parts=worn();
  preview();
- $('tabs').hidden=page==='saved';$('ownedLabel').hidden=!data||page==='saved';
- $('tabs').replaceChildren(...Object.entries(labels).map(([key,v])=>{const n=btn(v,()=>{tab=key;$('search').value='';draw()});n.setAttribute('aria-pressed',key===tab);return n}));
- const saved=page==='saved',query=$('search').value.trim().toLowerCase();
- $('cards').replaceChildren();document.querySelector('.shelf h2').textContent=saved?'Мои сборки':'Гардероб';
- const rows=(saved?looks:tab==='sets'?catalog.sets:catalog.items.filter(i=>i.slot===tab)).filter(i=>i.name.toLowerCase().includes(query)&&(saved||!data||!$('owned').checked||(i.parts?Object.values(i.parts).every(own):own(i.id))));
- $('count').textContent=(saved?'Сохранено здесь':'Найдено')+' · '+rows.length;
- if(!rows.length)$('cards').append(el('p',saved&&!looks.length?'Собери оформление в мастерской и нажми «Сохранить сборку».':'Ничего не найдено. Попробуй изменить фильтры.','empty'));
+ const saved=page==='saved',sets=(!data?mode!=='all':mode==='sets')||saved,query=$('search').value.trim().toLowerCase();
+ const all=new Map(items);
+ for(const i of [...(data?.owned||[]),...(data?.shop||[])])all.set(i.id,{...i,slot:i.slotKey});
+ const modes=data?{mine:'Мои вещи',shop:'Магазин',sets:'Коллекции',all:'Все вещи'}:{sets:'Коллекции',all:'Все вещи'};
+ const group=data?mode:mode==='all'?'all':'sets';
+ const pool=[...all.values()].filter(i=>group==='mine'?own(i.id):group==='shop'?shop(i.id):true);
+ $('modes').hidden=saved;
+ $('modes').replaceChildren(...Object.entries(modes).map(([k,v])=>{
+ const count=k==='mine'?data.owned?.length:k==='shop'?data.shop?.length:k==='sets'?catalog.sets.length:all.size;
+ const b=btn(v+' '+(count??0),()=>chooseMode(k));b.setAttribute('aria-pressed',k===group);return b}));
+ $('tabs').hidden=sets;
+ $('tabs').replaceChildren(...['all',...slots].map(k=>{
+ const b=btn((labels[k]||'Все')+' '+(k==='all'?pool.length:pool.filter(i=>i.slot===k).length),()=>{tab=k;draw()});
+ b.setAttribute('aria-pressed',k===tab);return b
+ }));
+ $('ownedLabel').hidden=saved||group!=='shop'||!data;
+ $('owned').checked=onlyAffordable;
+ document.querySelector('.shelf h2').textContent=saved?'Мои сборки':'Гардероб';
+ const fits=i=>i.name.toLowerCase().includes(query)||(i.parts&&Object.values(i.parts).some(id=>title(id).toLowerCase().includes(query)));
+ const rank=i=>own(i.id)?.equipped?0:own(i.id)?1:shop(i.id)?2:3;
+ const score=i=>Object.values(i.parts).filter(own).length;
+ let rows=sets?[...(saved?looks:catalog.sets)]:pool.filter(i=>(tab==='all'||tab===i.slot)&&(!onlyAffordable||i.price<=budget()));
+ rows=rows.filter(fits);
+ if(!sets)rows.sort((a,b)=>rank(a)-rank(b)||slots.indexOf(a.slot)-slots.indexOf(b.slot)||(a.price||0)-(b.price||0));
+ else if(data&&!saved)rows.sort((a,b)=>score(b)-score(a));
+ $('count').textContent=(saved?'Сохранено здесь':group==='mine'?'В инвентаре':group==='shop'?'В продаже':'Найдено')+' · '+rows.length;
+ const cards=$('cards');cards.replaceChildren();
+ if(!rows.length){
+ const empty=el('div','','empty');empty.append(el('p',saved&&!looks.length?'Сохрани первую сборку в мастерской.':group==='mine'&&!query?'В этой категории пока нет вещей.':'Здесь пока ничего нет.'));
+ if(!saved)empty.append(btn('Показать все вещи',()=>chooseMode('all')));cards.append(empty)
+ }
+ let last=-1;
  for(const i of rows){
- const p=i.parts||{...parts,[tab]:i.id},active=JSON.stringify(Object.keys(p).sort().map(k=>p[k]))===JSON.stringify(Object.keys(parts).sort().map(k=>parts[k]));
- const n=btn('',()=>{parts={...p};persist();draw()},'tile');n.setAttribute('aria-pressed',active);
- const m=el('div','','mini');m.append(sample(p,true));
- const price=data?.shop?.find(x=>x.id===i.id)?.price;
- const desc=i.parts?(data?'В наличии '+Object.values(p).filter(own).length+' / '+Object.keys(p).length:Object.keys(p).length+' предметов'):own(i.id)?'В инвентаре':price!=null?price+' ешек':data?'Нет в продаже':labels[tab];
- n.append(m,el('strong',i.name),el('span',(active?'✓ Выбрано · ':'')+desc));
- if(saved){const wrap=el('div','','savedCard');wrap.append(n,btn('Удалить',()=>{if(confirm('Удалить сборку «'+i.name+'» с этого устройства?')){looks=looks.filter(x=>x!==i);write(localStorage,'looks',looks);draw()}}));$('cards').append(wrap)}else $('cards').append(n)
+ const p=i.parts||{...parts,[i.slot]:i.id},active=compare(p,parts),equipped=data&&(i.parts?compare(p,worn()):own(i.id)?.equipped);
+ if(!sets&&data&&group==='all'&&last!==rank(i)){
+ last=rank(i);cards.append(el('h3',['Надето сейчас','Из инвентаря','Можно купить','Только примерка'][last],'groupLabel'))
+ }
+ const wrap=el('article','','itemCard'),n=btn('',()=>tryOn(p),'tile');
+ n.setAttribute('aria-pressed',active);n.title='Примерить «'+i.name+'»';
+ const m=el('div','','mini');
+ if(i.parts)m.append(sample(p,true));
+ else if(art(i.id)){
+  m.classList.add('single',i.slot);
+  const swatch=sample({[i.slot]:i.id},true);
+  if(i.slot==='name')swatch.querySelector('.chat-name').textContent=$('nick').value.slice(0,14)||'Темыч';
+  if(i.slot==='text')swatch.querySelector('.chat-text').textContent='Привет, чат!';
+  m.append(swatch);
+  if(i.id.startsWith('gold:'))m.append(el('small','ЗОЛОТО','foil'));
+ }else m.append(el('span','Без предпросмотра'));
+ const desc=i.parts?(data?'Собрано '+score(i)+' из '+Object.keys(p).length:'5 предметов'):labels[i.slot]+(i.copies>1?' ×'+i.copies:'')+(i.rarity?' · '+i.rarity:'');
+ const line=el('div','','itemLine');line.append(el('strong',i.name));
+ if(equipped)line.append(el('b','Надето','worn'));
+ else if(!sets&&own(i.id))line.append(el('b','Моё','mine'));
+ else if(active)line.append(el('b','Примерка','tested'));
+ n.append(m,line,el('span',desc));wrap.append(n);
+ if(saved)wrap.append(btn('Удалить',()=>{if(confirm('Удалить сборку «'+i.name+'» с этого устройства?')){looks=looks.filter(x=>x!==i);write(localStorage,'looks',looks);draw()}},'quiet'));
+ else if(!sets&&data){
+ let action;
+ if(own(i.id))action=btn(equipped?'Снять':'Надеть',()=>transact(i.id,equipped?'remove':'equip'),'itemAction');
+ else if(shop(i.id)){
+ const diff=i.price-budget();
+ action=btn(diff>0?i.price+' Е · не хватает '+diff+' Е':i.price?'Купить · '+i.price+' Е':'Забрать бесплатно',()=>transact(i.id,'buy'),'itemAction cost');action.disabled=diff>0
+ }
+ if(action){action.disabled||=applying;wrap.append(action)}
+ }
+ cards.append(wrap)
  }
 }
+async function transact(id,kind){
+ if(!session||applying||!data)return;
+ const user=session,offer=shop(id),entry=own(id);
+ if(kind==='buy'&&(!offer||!confirm('Купить «'+offer.name+'» за '+offer.price+' ешек?')))return;
+ if(kind!=='buy'&&!entry)return;
+ applying=true;draw();
+ try{
+ const body=kind==='remove'?{action:'command',control:'design-remove',fields:[entry.slotKey]}:{action:kind,design:id,price:offer?.price};
+ const r=await call('/action',user.key,{...body,requestId:crypto.randomUUID()});
+ if(session!==user)return;
+ if(kind!=='buy'&&['equipped','reply'].includes(r.status))following=true;
+ await sync(true);
+ if(user!==session)return;
+ const ok=kind==='buy'?own(id):kind==='remove'?!own(id)?.equipped:own(id)?.equipped;
+ toast(ok?(kind==='buy'?'В инвентаре · ':kind==='remove'?'Снято · ':'Надето · ')+title(id):r.text||({slow_down:'Подожди секунду и повтори',insufficient:'Не хватает ешек',priceChanged:'Цена изменилась. Проверь её ещё раз.'})[r.status]||'Обнови инвентарь для проверки')
+ }catch{toast('Не удалось подтвердить действие. Проверь инвентарь.')}
+ finally{applying=false;draw()}
+}
+
 function modal(t,...nodes){$('heading').textContent=t;$('body').replaceChildren(...nodes);$('modal').showModal()}
 $('closeModal').onclick=()=>$('modal').close();
 $('nick').oninput=$('message').oninput=()=>{persist();preview()};
-$('search').oninput=$('owned').onchange=draw;
-$('reset').onclick=()=>{parts={...catalog.sets[0].parts};$('search').value='';persist();draw()};
+$('search').oninput=draw;
+$('owned').onchange=()=>{onlyAffordable=$('owned').checked;draw()};
+$('draft').onclick=()=>tryOn(draft.parts);
+$('reset').onclick=()=>{if(data)return current();parts={...catalog.sets[0].parts};$('search').value='';persist();draw()};
 $('save').onclick=()=>{
  const input=el('input');input.placeholder='Название сборки';input.maxLength=42;input.value=match(parts)?.name||'Сборка '+(looks.length+1);
  const save=btn('Сохранить',()=>{const name=input.value.trim();if(!name)return input.focus();if(looks.some(i=>i.name===name)&&!confirm('Обновить сборку «'+name+'»?'))return;
@@ -62,6 +186,11 @@ async function call(path,key,body){
 }
 const sleep=t=>new Promise(resolve=>setTimeout(resolve,t));
 function account(){
+ if(data&&session&&identity!==session.login){
+  identity=session.login;following=true;mode='mine';tab='all';draftAvailable=!!draft.parts;onlyAffordable=false;$('search').value='';
+ }
+ if(!session&&identity){identity='';mode='sets';tab='all';following=true;onlyAffordable=false;parts=draft.parts||{...catalog.sets[0].parts}}
+
  $('login').textContent=session?'@'+session.login:'Войти по коду';
  $('account').textContent=data?(data.unlimited?'∞ ешек':(data.balance??0)+' ешек'):session?'Нет связи с Pulse':'Локальная примерка';
  draw()
@@ -115,11 +244,11 @@ async function exit(all=false){
  forget();toast('Выход только в этом браузере. Pulse недоступен.')
  }
 }
-async function sync(){
- if(!session||connected)return;
+async function sync(force=false){
+ if(!session||(connected&&force!==true))return;
  const who=session;
  let d;try{d=await call('/state',who.key)}catch{}
- if(who!==session||connected)return;
+ if(who!==session||(connected&&force!==true))return;
  if(d?.status==='expired'){forget();toast('Войди снова');return}
  data=d?.status==='online'&&d.linked?d:null;account()
 }
@@ -128,7 +257,7 @@ function enter(d){
  pair=null;
  session={key:d.key,login:d.login,expires:d.expires};write(localStorage,'session',session);
  if($('modal').open)$('modal').close();
- if(!draft.nick){$('nick').value=d.login;persist()}
+ if(!draft.nick){$('nick').value=d.login}
  if(page==='live')panel();
  account();connect();toast('Вход выполнен · @'+session.login)
 }
@@ -187,20 +316,21 @@ $('apply').onclick=async()=>{
  if(applying||!session||!list.length||!confirm('Надеть в чате Twitch без покупки?\n'+list.map(i=>items.get(i).name).join(', ')))return;
  const user=session;applying=true;preview();let count=0;
  try{for(const id of list){if(user!==session)break;const d=await call('/action',user.key,{action:'equip',design:id,requestId:crypto.randomUUID()});if(d.status!=='equipped')break;count++;if(count<list.length)await sleep(800)}}
- catch{}finally{applying=false;await sync();toast('Надето '+count+' из '+list.length+(count<list.length?'. Проверь инвентарь.':''))}
+ catch{}finally{applying=false;await sync(true);draw();toast('Надето '+count+' из '+list.length+(count<list.length?'. Проверь инвентарь.':''))}
 };
 function panel(){
  const body=$('liveBody');body.replaceChildren();
  if(!session){body.append(el('p','Войди, чтобы открыть баланс, покупки, игры, голосования и чат.'),btn('Войти по коду',login,'gold'));return}
- const f=el('iframe');f.title='Виджет Twitch Pulse';f.src='panel.html?v=2';body.append(f)
+ const f=el('iframe');f.title='Виджет Twitch Pulse';f.src='panel.html?v=3';body.append(f)
 }
-window.addEventListener('message',e=>{const f=document.querySelector('iframe');if(!f||e.origin!==location.origin||e.source!==f.contentWindow||!session)return;if(e.data?.ready)e.source.postMessage({session:session.key},location.origin);if(e.data?.expired)forget()});
+window.addEventListener('message',e=>{const f=document.querySelector('iframe');if(!f||e.origin!==location.origin||e.source!==f.contentWindow||!session)return;if(['mine','shop','sets'].includes(e.data?.wardrobe)){select('studio');chooseMode(e.data.wardrobe);document.querySelector('.shelf').scrollIntoView({behavior:'smooth'});return}if(e.data?.ready)e.source.postMessage({session:session.key},location.origin);if(e.data?.expired)forget()});
 function select(key){
  page=key;$('work').hidden=key==='live';$('panel').hidden=key!=='live';$('search').value='';
  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.id===key);
  if(key==='live')panel();else{$('liveBody').replaceChildren();account();sync()}
 }
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>select(b.id);
+$('jumpShelf').onclick=()=>document.querySelector('.shelf').scrollIntoView({behavior:'smooth'});
 if(session&&session.expires<=Date.now())forget();
 select('studio');magic().then(done=>{if(!done)connect()});window.addEventListener('online',sync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&page!=='live')sync()})

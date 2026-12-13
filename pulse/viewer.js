@@ -1018,7 +1018,7 @@ function drawActionSection() {
         } else if (flowEntries[control.id]) {
           openFlow(flowEntries[control.id]);
         } else if (control.id === 'wardrobe-inventory') {
-          navigate({ kind: 'wallet', title: 'Инвентарь', key: 'owned', page: 1 });
+          parent.postMessage({wardrobe:'mine'},location.origin);
         } else if (control.id === 'profile-designs') {
           showActionSection('Оформления');
         } else if (control.id === 'profile-badges') {
@@ -1994,3 +1994,5 @@ window.addEventListener('message', e=>{
   refresh();
 });
 parent.postMessage({ready:true},location.origin);
+
+for(const b of document.querySelectorAll('#wardrobe-shortcuts button'))b.onclick=()=>parent.postMessage({wardrobe:b.dataset.open},location.origin);
