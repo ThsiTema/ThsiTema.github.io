@@ -84,7 +84,9 @@ function quote(){
  $('counts').replaceChildren(...[1,5,10,25,50,100].map(q=>{
  const b=btn(String(q),()=>{$('rollCount').value=q;quote()});b.setAttribute('aria-pressed',q===n);b.disabled=rolling;return b
  }));
- $('quote').textContent=!session?'Войди, чтобы увидеть баланс и цену.':!Number.isFinite(price)?'Жду цену от Pulse…':!valid?'Выбери от 1 до 100 круток.':cost>budget()?'Не хватает '+(cost-budget())+' ешек':rollKind==='scam'?'Повышен шанс легендарных и реликтовых вещей.':'Количество · '+n+'  /  Стоимость · '+cost+' Е';
+ const odds=rollKind==='scam'&&data?.scamOdds?['Мифический','Легендарный','Реликтовый'].map((name,i)=>name+' '+data.scamOdds[i+3]).join(' · '):'';
+ const warning=!session?'Войди, чтобы увидеть баланс и цену.':!Number.isFinite(price)?'Жду цену от Pulse…':!valid?'Выбери от 1 до 100 круток.':cost>budget()?'Не хватает '+(cost-budget())+' ешек':'';
+ $('quote').textContent=[warning,odds].filter(Boolean).join(' · ')||(rollKind==='scam'?'Повышен шанс легендарных и реликтовых вещей.':'Количество · '+n+'  /  Стоимость · '+cost+' Е');
  $('spin').textContent=rolling?'Крутится…':!session?'Войти по коду':valid&&Number.isFinite(price)?'Крутить за '+cost+' Е':'Крутить';
  $('spin').disabled=rolling||!!session&&(!valid||!Number.isFinite(price)||cost>budget())
 }
@@ -154,6 +156,24 @@ function attachBadges(b,ids){
  for(const id of ids){const a=badgeById(id);if(a)line.append(medal(a))}
  b.append(line)
 }
+function chooseBadge(a){
+ if(badgeBusy||!data?.badgeState?.enabled||!data?.profile?.available?.includes(a.id))return;
+ const chosen=[...(badgeDraft??activeIds())],limit=data.badgeState.limit??3;
+ const index=chosen.findIndex(id=>badgeById(id)?.family===a.family);
+ function apply(next){badgeDraft=next;profile()}
+ if(index>=0){
+   if(chosen[index]===a.id)chosen.splice(index,1);else chosen[index]=a.id;
+   apply(chosen)
+ }else if(chosen.length<limit)apply([...chosen,a.id]);
+ else{
+   const list=el('div','','badgeSwap');
+   chosen.forEach((id,i)=>{
+     const old=badgeById(id),b=btn('',()=>{$('modal').close();chosen[i]=a.id;apply(chosen)},'badgeChoice');
+     b.append(medal(old),el('strong',families[old.family]),el('span','Ур. '+old.tier));list.append(b)
+   });
+   modal('Какой значок заменить?',el('p','Новый значок — '+families[a.family]+' · Ур. '+a.tier),list)
+ }
+}
 function profile(){
  const stat=data?.profile,enabled=data?.badgeState?.enabled&&stat;
  const metrics=stat?.metrics||{},got=achievements.filter(a=>earned(a.id));
@@ -175,20 +195,15 @@ function profile(){
  const active=activeIds(),chosen=badgeDraft??active,limit=data?.badgeState?.limit??3;
  const bubble=sample(worn());bubble.querySelector('.chat-name').textContent=session?.login||'Темыч';attachBadges(bubble,chosen);
  $('profileSample').replaceChildren(bubble);
- $('badgeCount').textContent=chosen.length+' / '+limit;
- $('badgeMode').textContent=badgeDraft?'Примерка':({auto:'Автовыбор',off:'Скрыты',selected:'Ручной выбор'})[data?.badgeState?.mode]||'';
- const available=achievements.filter(a=>stat?.available?.includes(a.id));
+ $('badgeMode').textContent=badgeDraft?'Примерка':({auto:'Автовыбор',off:'Скрыты',selected:'Ручной выбор',pinned:'Ручной выбор'})[data?.badgeState?.mode]||'';
+ const available=Object.keys(families).flatMap(tiers).filter(a=>stat?.available?.includes(a.id));
+ $('badgeHelp').textContent='Открыто '+available.length+' · По одному значку из серии. Выбери уровень и нажми «Сохранить».';
+ $('badgeCount').textContent=(badgeDraft?'Выбрано ':'Надето ')+chosen.length+' из '+limit;
  $('badgeChoices').replaceChildren(...available.map(a=>{
- const b=btn('',()=>{
-   if(!badgeDraft)badgeDraft=[...active];
-   if(badgeDraft.includes(a.id))badgeDraft=badgeDraft.filter(v=>v!==a.id);
-   else if(badgeDraft.length<limit)badgeDraft.push(a.id);
-   else{toast('Сними один значок, чтобы освободить место');return}
-   profile()
- },'badgeChoice');
+ const b=btn('',()=>chooseBadge(a),'badgeChoice');
  b.title=a.name;b.disabled=badgeBusy||!enabled;b.setAttribute('aria-pressed',chosen.includes(a.id));b.append(medal(a),el('strong',families[a.family]),el('span','Ур. '+a.tier+' · '+(chosen.includes(a.id)?'Снять':'Выбрать')));return b
  }));
- if(!available.length)$('badgeChoices').append(el('p','Здесь появится высший открытый значок каждой серии.'));
+ if(!available.length)$('badgeChoices').append(el('p','Здесь появятся все заработанные значки.'));
  $('badgeSave').disabled=!enabled||badgeBusy||!badgeDraft;$('badgeSave').textContent=badgeDraft&&chosen.length===0?'Снять все':'Сохранить';
  $('badgeAuto').disabled=!enabled||badgeBusy||!available.length;
  $('badgeClear').disabled=badgeBusy||!enabled||!active.length&&!chosen.length;
@@ -223,7 +238,7 @@ function achievementInfo(a){
  const badge=el('p',earned(a.id)?'✓ Достижение открыто':'Уровень '+a.tier+' из '+a.tiers);
  if(a.bonus)badge.textContent+=' · +'+fmt(a.bonus)+' Е';
  const nodes=[img,copy,badge];
- if(data?.profile?.available?.includes(a.id))nodes.push(btn('Перейти к выбору значков',()=>{$('modal').close();$('badgeRoom').scrollIntoView({behavior:'smooth'})},'gold'));
+ if(data?.profile?.available?.includes(a.id))nodes.push(btn((badgeDraft??activeIds()).includes(a.id)?'Снять значок':'Примерить значок',()=>{$('modal').close();chooseBadge(a);$('badgeRoom').scrollIntoView({behavior:'smooth'})},'gold'));
  modal(nameOf(a),...nodes)
 }
 async function saveBadges(control,ids=[]){
