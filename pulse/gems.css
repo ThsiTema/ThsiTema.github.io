@@ -1,0 +1,9 @@
+.gem{display:inline-flex;align-items:center;gap:0;vertical-align:middle;line-height:1}
+.gem i{display:block;width:var(--gem-size,32px);height:var(--gem-size,32px);background-image:url("art/rarity.webp");background-size:400% 200%;background-repeat:no-repeat;filter:url(#cutGem)}
+.gem0{background-position:0 0}.gem1{background-position:33.333333% 0}.gem2{background-position:66.666667% 0}.gem3{background-position:100% 0}
+.gem4{background-position:0 100%}.gem5{background-position:33.333333% 100%}.gem6{background-position:66.666667% 100%}.gem7{background-position:100% 100%}
+.tile>.gem{position:absolute;top:6px;right:7px;background:#091612cc;border-radius:22px;padding:3px;margin:0;display:inline-flex;--gem-size:36px}
+.slotPick .gem{grid-row:1;grid-column:2;--gem-size:27px}.slotRow .slotPick:has(.gem){grid-template-columns:69px auto 1fr;gap:5px}.slotPick:has(.gem) em{grid-column:3}
+.prize .gem{--gem-size:54px;order:-1}.collectionParts .gem{--gem-size:21px}.collectionParts>span{display:inline-flex;align-items:center;gap:2px}
+#roll-awards li{display:flex;align-items:center;gap:6px}.reel-item .gem{--gem-size:36px}
+@media(max-width:600px){.tile>.gem{--gem-size:28px;top:1px;right:2px}.slotRow .slotPick:has(.gem){grid-template-columns:57px auto minmax(0,1fr)}.slotPick .gem{--gem-size:23px}.collectionParts{font-size:11px}.collectionParts .gem{--gem-size:18px}}

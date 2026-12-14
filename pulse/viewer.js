@@ -1497,16 +1497,19 @@ function commandResult(result, showImmediately = false) {
     !best || prizeValue(prize) > prizeValue(best) ? prize : best, null);
   const finish = () => {
     if (prizes.length < 2) {
-      showReply(outcome, result.text);
+      if(prizes[0])outcome.replaceChildren(rarityIcon(prizes[0].rarity,prizes[0].rank,prizes[0].golden),document.createTextNode(prizes[0].name));else showReply(outcome,result.text);
     } else {
       outcome.textContent = 'Выпало предметов · ' + number.format(prizes.length);
       const counts = new Map();
       for (const prize of prizes) {
-        const label = prize.name + ' · ' + prize.rarity;
-        counts.set(label, (counts.get(label) ?? 0) + 1);
+        const label=JSON.stringify([prize.name,prize.rarity,prize.rank,prize.golden]);
+        counts.set(label,(counts.get(label)||0)+1)
       }
-      awards.replaceChildren(...[...counts].map(([label, count]) =>
-        actionLabel('li', '', label + (count > 1 ? ' ×' + count : ''))));
+      awards.replaceChildren(...[...counts].map(([key,count])=>{
+        const [name,rarity,rank,gold]=JSON.parse(key);
+        const li=actionLabel('li','',name+(count>1?' ×'+count:''));
+        li.prepend(rarityIcon(rarity,rank,gold));return li
+      }));
       awards.hidden = false;
     }
     render();
@@ -1526,7 +1529,7 @@ function commandResult(result, showImmediately = false) {
       const card = prize => {
         const item = actionLabel('div', 'reel-item', '');
         item.dataset.rank = String(prize.golden ? 'gold' : prize.rank ?? 0);
-        item.append(actionLabel('strong', '', prize.name), actionLabel('small', '', prize.rarity ?? ''));
+        item.append(actionLabel('strong', '', prize.name), rarityIcon(prize.rarity,prize.rank,prize.golden));
         return item;
       };
       const slots = Array.from({ length: 27 }, () => card(pool[Math.floor(Math.random() * pool.length)]));
@@ -1825,9 +1828,9 @@ function renderDesigns(rows, allowed, removals, exchanges) {
     const title = document.createElement('strong');
     title.textContent = item.name;
     const caption = document.createElement('small');
-    caption.textContent = [item.slot, item.rarity, item.copies > 1 ? '×' + item.copies : '']
+    caption.textContent = [item.slot, item.copies > 1 ? '×' + item.copies : '']
       .filter(Boolean).join(' · ');
-    copy.append(title, caption);
+    copy.append(rarityIcon(item.rarity),title, caption);
     if (item.description) {
       const details = actionLabel('details', 'design-description', '');
       details.append(actionLabel('summary', '', 'Описание'),

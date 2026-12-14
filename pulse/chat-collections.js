@@ -11,7 +11,8 @@ window.createTwitchChatCollections=()=>{
   function loadArt(id){
     if(art.has(id))return art.get(id);
     const image=new Image();
-    image.src='art/collection-'+id+'.webp';
+    const file='collection-'+id+'.webp';
+    image.src=id.startsWith('founder-')?window.founderURLs.get(file):'art/'+file;
     const pending=image.decode().then(()=>image).catch(error=>{art.delete(id);throw error;});
     art.set(id,pending);
     return pending;
