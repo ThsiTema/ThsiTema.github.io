@@ -52,8 +52,8 @@ if(!last)history.replaceState(null,'','#profile');
 setPage(page);refresh();
 if(Object.hasOwn(icons,last)&&last!==page)select(last);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const backgrounds=[hero,banner,$('vault'),lab.querySelector('.scene')];
-for(const bg of backgrounds){
+const backgrounds=[hero,banner,$('vault'),lab.querySelector('.scene'),$('hub'),$('panel')];
+for(const bg of backgrounds.slice(0,4)){
  const layer=el('span','','foreground');layer.setAttribute('aria-hidden','true');bg.append(layer)
 }
 let frame=0,x=0,y=0,hover;
@@ -82,7 +82,7 @@ const queue=()=>{if(!frame&&!reduce.matches)frame=requestAnimationFrame(paint)};
 window.addEventListener('pointermove',e=>{
  if(e.pointerType!=='mouse'||reduce.matches)return;
  px=e.clientX;py=e.clientY;x=px/innerWidth*2-1;y=py/innerHeight*2-1;
- hover=e.target.closest('.offer,.itemCard,.stat,.medallist');queue()
+ hover=e.target.closest('.itemCard,.stat,.medallist');queue()
 },{passive:true});
 window.addEventListener('scroll',queue,{passive:true});window.addEventListener('resize',queue);
 document.addEventListener('pointerleave',()=>{x=y=0;hover=null;queue()});

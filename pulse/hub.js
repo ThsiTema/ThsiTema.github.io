@@ -84,6 +84,17 @@ function render(){
   }return
  }
  body.className='offerGrid';
+ const focus=el('div','','orderFocus'),menu=el('div','','orderMenu');
+ body.append(focus,menu);
+ let active=null;
+ function feature(x,b,note){
+  if(active===b)return;
+  active?.removeAttribute('data-focus');active=b;b.dataset.focus='true';
+  const copy=el('div','','orderCopy'),cta=btn(b.disabled?note:'Выбрать',()=>b.click(),'gold');
+  cta.disabled=b.disabled;
+  copy.append(el('small',note),el('h2',defs[x.id][1]),coin(x.price),cta);
+  focus.replaceChildren(art(x.id),copy)
+ }
  for(const id of Object.keys(defs)){
   const x=payload.items.find(x=>x.id===id);if(!x||filter==='reserve'&&!x.reserve)continue;
   const wait=!live&&!x.reserve;
@@ -91,8 +102,10 @@ function render(){
   caption.append(el('strong',defs[id][1]),coin(x.price));
   const note=wait?'Только в эфире':x.reserve?(live?'Сейчас или позже':'Купить заранее'):'В эфире';
   b.append(art(id),el('span',note,'availability'),caption);
-  b.disabled=wait||!data||failed||pending;b.style.setProperty('--i',body.children.length);
-  body.append(b)
+  b.disabled=wait||!data||failed||pending;b.style.setProperty('--i',menu.children.length);
+  b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')feature(x,b,note)});
+  b.onfocus=()=>feature(x,b,note);
+  menu.append(b);if(!active)feature(x,b,note)
  }
 }
 function ranking(){
@@ -106,7 +119,7 @@ function ranking(){
   row.style.setProperty('--percent',r.value/rows[0].value*100+'%');
   row.style.setProperty('--i',Math.min(i,8));
   row.append(el('b','#'+r.rank),el('strong','@'+r.login+(r.mine?' · ты':'')),el('span',fmt(r.value)));
-  if(i<3){row.classList.add('medallist');row.dataset.rank=Math.min(3,r.rank);podium.append(row)}else list.append(row)
+  if(i<3){row.classList.add('medallist');row.dataset.rank=Math.min(3,r.rank);row.dataset.place=i+1;podium.append(row)}else list.append(row)
  }
  if(me){const personal=el('div','','personal');personal.append(el('span','Твоё место'),el('strong','#'+me.rank),el('span',fmt(me.value)+' · '+boards[board].toLowerCase()));body.append(personal)}
  body.append(podium,list)

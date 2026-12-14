@@ -86,7 +86,8 @@ function quote(){
  }));
  const odds=rollKind==='scam'&&data?.scamOdds?['Мифический','Легендарный','Реликтовый'].map((name,i)=>name+' '+data.scamOdds[i+3]).join(' · '):'';
  const warning=!session?'Войди, чтобы увидеть баланс и цену.':!Number.isFinite(price)?'Жду цену от Pulse…':!valid?'Выбери от 1 до 100 круток.':cost>budget()?'Не хватает '+(cost-budget())+' ешек':'';
-  $('vaultCaption').textContent=rollKind==='scam'?'Мифические · Легендарные · Реликтовые':'Обычная крутка';
+  $('vault').dataset.kind=rollKind;
+ $('vaultCaption').textContent=rollKind==='scam'?'Мифические · Легендарные · Реликтовые':'Обычная крутка';
  $('quote').textContent=[warning,odds].filter(Boolean).join(' · ')||(rollKind==='scam'?'Повышен шанс легендарных и реликтовых вещей.':'Количество · '+n+'  /  Стоимость · '+cost+' Е');
  $('spin').textContent=rolling?'Крутится…':!session?'Войти по коду':valid&&Number.isFinite(price)?'Крутить за '+cost+' Е':'Крутить';
  $('spin').disabled=rolling||!!session&&(!valid||!Number.isFinite(price)||cost>budget())
@@ -440,6 +441,7 @@ function draw(){
  else if(data&&!saved)rows.sort((a,b)=>Number(b.id.startsWith('founder-'))-Number(a.id.startsWith('founder-'))||score(b)-score(a));
  $('count').textContent=(saved?'Сохранено здесь':group==='mine'?'В инвентаре':group==='shop'?'В продаже':'Найдено')+' · '+rows.length;
  const cards=$('cards');cards.replaceChildren();
+ window.stageView?.gallery(rows,sets);
  if(!rows.length){
  const empty=el('div','','empty');empty.append(el('p',saved&&!looks.length?'Сохрани первую сборку в мастерской.':group==='mine'&&!query?'В этой категории пока нет вещей.':'Здесь пока ничего нет.'));
  if(saved)empty.append(btn('Создать сборку',()=>select('studio'),'gold'));else empty.append(data&&!browsing?(group==='mine'?btn('В магазин',()=>chooseMode('shop',tab)):btn('К моим вещам',()=>chooseMode('mine'))):btn('В каталог',()=>chooseMode('all')));cards.append(empty)
@@ -664,11 +666,11 @@ $('apply').onclick=async()=>{
 function panel(){
  const body=$('liveBody');body.replaceChildren();
  if(!session){body.append(el('p','Войди, чтобы открыть баланс, покупки, игры, голосования и чат.'),btn('Войти по коду',login,'gold'));return}
- const f=el('iframe');f.title='Виджет Twitch Pulse';f.src='panel.html?v=10';body.append(f)
+ const f=el('iframe');f.title='Виджет Twitch Pulse';f.src='panel.html?v=11';body.append(f)
 }
 window.addEventListener('message',e=>{const f=document.querySelector('iframe');if(!f||e.origin!==location.origin||e.source!==f.contentWindow||!session)return;if(e.data?.wardrobe==='profile'){select('profile');return}if(['mine','shop','sets'].includes(e.data?.wardrobe)){select('studio');chooseMode(e.data.wardrobe);document.querySelector('.shelf').scrollIntoView({behavior:'smooth'});return}if(e.data?.ready)e.source.postMessage({session:session.key},location.origin);if(e.data?.expired)forget()});
 function select(key){
- window.atelier?.page(key);
+ window.stageView?.leave(key);window.atelier?.page(key);
  const hub=['orders','leaders'].includes(key);
  $('hub').hidden=!hub;
  document.body.dataset.page=key;

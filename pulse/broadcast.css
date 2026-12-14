@@ -21,3 +21,20 @@ body.mobile .widget-header{min-height:60px;padding:12px 20px;background:linear-g
 #widget #control-groups .forest-tile{grid-column:auto}
 #widget #control-groups .forest-tile:only-child{grid-column:1/-1}
 #widget .forest-tile .forest-tile-title{font-family:"Segoe UI",sans-serif}
+body.mobile,body.mobile #widget,body.mobile .widget-header{background:transparent;border:none;box-shadow:none;border-radius:0}
+#widget .widget-header{padding:6px;min-height:0}
+#widget #contents{padding:6px 0}
+#widget .card,#widget .secondary,#widget .action-mast,#widget .primary,#widget input,#widget textarea,#widget .forest-tile{border-radius:0;border:0;border-bottom:1px solid #d4ad665c;box-shadow:none}
+#widget .forest-tile{background:linear-gradient(90deg,#07161de6,#07161d75);height:120px}
+#widget .forest-tile:after{display:none}
+#widget .forest-tile-title{font:22px Georgia;color:#ffebc3}
+#widget .card{background:#041015aa}
+#control-groups{gap:4px 18px}
+#widget .primary{clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}
+@media(prefers-reduced-motion:no-preference){#widget .forest-tile:before{transition:transform .5s ease}#widget .forest-tile:hover:before{transform:scale(1.15) rotate(-5deg)}}
+@media(max-width:500px){#widget .forest-tile-title{font-size:16px}#control-groups{gap:8px}}
+:root{color-scheme:dark;background:transparent}
+html body.mobile{background:transparent}
+#widget #control-groups .forest-tile{background:linear-gradient(110deg,#05131be0,#09171eac);border:none;border-bottom:1px solid #e7c17959}
+#widget #control-groups .forest-tile .forest-tile-title{text-shadow:0 2px 6px #000}
+#widget #control-groups .forest-tile .forest-tile-hint{text-shadow:0 2px 6px #000}
