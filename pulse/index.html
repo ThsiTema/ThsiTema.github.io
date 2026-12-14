@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://desktop-lh488fg.tailb4aae4.ts.net:8443 wss://desktop-lh488fg.tailb4aae4.ts.net:8443; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Лесной домик · Мастерская Темыча</title><link rel="icon" href="art/lantern.webp"><link rel="stylesheet" href="style.css?v=8"><link rel="stylesheet" href="items.css"><link rel="stylesheet" href="exclusive.css"><script defer src="editions.js"></script><script defer src="catalog.js"></script><script defer src="chat-collection-frames.js"></script><script defer src="chat-collection-scenes.js"></script><script defer src="chat-collections.js?v=6"></script><script defer src="site.js?v=9"></script><link rel="stylesheet" href="gems.css"><script src="gems.js"></script><link rel="stylesheet" href="forest.css?v=9"><script defer src="hub.js?v=9"></script></head>
-<body><svg width="0" height="0" aria-hidden="true" class="gemFilter"><defs><filter id="cutGem" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="2.4" intercept="-1.32"/></feComponentTransfer></filter></defs></svg><header><div class="bar"><a href="./" class="brand"><img src="art/lantern.webp" alt="">Лесной домик</a><nav><button id="profile">Профиль</button><button id="orders">Заказы</button><button id="studio">Гардероб</button><button id="catalog">Каталог</button><button id="saved">Мои сборки</button><button id="gacha">Гача</button><button id="leaders">Рейтинги</button><button id="live">Эфир</button></nav><button id="login">Войти по коду</button></div></header>
+<title>Лесной домик · Мастерская Темыча</title><link rel="icon" href="art/lantern.webp"><link rel="stylesheet" href="style.css?v=8"><link rel="stylesheet" href="items.css"><link rel="stylesheet" href="exclusive.css"><script defer src="editions.js"></script><script defer src="catalog.js"></script><script defer src="chat-collection-frames.js"></script><script defer src="chat-collection-scenes.js"></script><script defer src="chat-collections.js?v=6"></script><script defer src="site.js?v=10"></script><link rel="stylesheet" href="gems.css"><script src="gems.js"></script><link rel="stylesheet" href="forest.css?v=9"><script defer src="hub.js?v=9"></script><link rel="stylesheet" href="atelier.css?v=10"><script defer src="atelier.js?v=10"></script></head>
+<body><svg width="0" height="0" aria-hidden="true" class="gemFilter"><defs><filter id="cutGem" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="2.4" intercept="-1.32"/></feComponentTransfer></filter></defs></svg><header><div class="bar"><a href="./" class="brand"><img src="art/lantern.webp" alt="">Лесной домик</a><nav><button id="profile">Профиль</button><button id="orders">Заказы</button><button id="studio">Гардероб</button><button id="catalog">Каталог</button><button id="saved">Сборки</button><button id="gacha">Гача</button><button id="leaders">Рейтинги</button><button id="live">Эфир</button></nav><button id="login">Войти по коду</button></div></header>
 <main><section id="hub" hidden><div class="hubHead"><div><small id="hubLabel"></small><h1 id="hubTitle"></h1></div><div id="hubMeta"></div></div><div id="hubFilters"></div><div id="hubBody"></div></section><section id="person" hidden>
 <div class="hero"><div id="emblem"></div><div><small>ЛЕСНОЙ ДОМИК ТЕМЫЧА</small><h1 id="heroName"></h1><p id="heroSubtitle"></p><button id="heroAction" class="gold"></button></div></div>
-<div id="profileStats"></div><div id="shortcuts"></div>
+<div id="profileStats"></div><div id="shortcuts"></div><div id="profileTabs"><button id="showBadges">Значки</button><button id="showProgress">Достижения</button></div>
 <section id="badgeRoom"><div class="cabinet"><div class="row"><h2>Значки в чате</h2><span id="badgeCount"></span></div>
 <div id="profileSample"></div><div id="badgeMode"></div></div>
 <div class="showcase"><p id="badgeHelp"></p><div id="badgeChoices"></div>
@@ -13,7 +13,7 @@
 <div class="intro"><div><small id="trophyCount"></small><h2>Достижения</h2></div><div id="statsFilter"></div></div><div id="paths"></div>
 </section><section id="work">
 <div class="intro"><div><small>ТЕМЫЧ &nbsp; / &nbsp; ЧАТ НА TWITCH</small><h1 id="pageTitle">Оформление чата</h1></div><span id="account"></span><button id="jumpShelf">К вещам ↓</button></div>
-<div class="layout"><aside><div class="scene"><span id="setTitle"></span><div id="sample"></div></div>
+<div class="layout"><aside id="fitting"><div class="scene"><span id="setTitle"></span><div id="sample"></div></div>
 <div class="editor"><button id="replay">↻ Повторить анимацию</button><div id="offers" hidden></div><div id="equipment" hidden></div><button id="apply" hidden></button><button id="draft" hidden>Вернуть последнюю примерку</button>
 <details id="editText"><summary>Изменить пример сообщения</summary><label>Ник для примерки<input id="nick" maxlength="25" autocomplete="off"></label><label>Сообщение<textarea id="message" rows="2" maxlength="250"></textarea></label></details>
 <div class="row"><button id="save" class="gold">Сохранить сборку</button><button id="reset">Сбросить</button></div>
@@ -22,12 +22,12 @@
 <div id="modes"></div><div id="tabs"></div><div id="progress" hidden></div><div class="row"><span id="count"></span><label id="ownedLabel" hidden><input id="owned" type="checkbox"> Хватает ешек</label></div><div id="cards"></div></section></div></section>
 <section id="rollPage" hidden>
 <div class="intro"><h1>Гача</h1><strong id="funds"></strong></div>
-<div class="rollLayout"><section class="rollControls">
+<div class="rollLayout"><div id="vault"><div id="vaultCaption"></div></div><section class="rollControls">
 <h2>Выбери крутку</h2><div id="types"></div>
 <div id="qty"><label>Количество от 1 до 100<input type="number" step="1" min="1" max="100" value="1" id="rollCount"></label><div id="counts"></div></div>
 <p id="quote"></p><button class="gold" id="spin">Крутить</button></section>
 <section class="rollStage"><h2 id="rollTitle">Результат крутки</h2><div id="reel"></div><div id="prizes" role="status"></div><button id="toItems">Открыть инвентарь</button></section></div>
 </section>
 <section id="panel" hidden><div class="intro"><h1>Панель эфира</h1><a href="https://www.twitch.tv/thistemich" target="_blank" rel="noopener">Открыть Twitch ↗</a></div><div id="liveBody"></div></section>
-<footer>Лесной домик Темыча · <a href="https://www.twitch.tv/thistemich">Twitch</a><button id="info">Как это работает</button></footer></main>
+<dialog id="inspect"><button id="dismiss" aria-label="Закрыть">×</button></dialog><footer>Лесной домик Темыча · <a href="https://www.twitch.tv/thistemich">Twitch</a><button id="info">Как это работает</button></footer></main>
 <dialog id="modal"><button id="closeModal" aria-label="Закрыть">×</button><h2 id="heading"></h2><div id="body"></div></dialog><div id="toast" role="status" hidden></div></body></html>

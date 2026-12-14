@@ -86,6 +86,7 @@ function quote(){
  }));
  const odds=rollKind==='scam'&&data?.scamOdds?['Мифический','Легендарный','Реликтовый'].map((name,i)=>name+' '+data.scamOdds[i+3]).join(' · '):'';
  const warning=!session?'Войди, чтобы увидеть баланс и цену.':!Number.isFinite(price)?'Жду цену от Pulse…':!valid?'Выбери от 1 до 100 круток.':cost>budget()?'Не хватает '+(cost-budget())+' ешек':'';
+  $('vaultCaption').textContent=rollKind==='scam'?'Мифические · Легендарные · Реликтовые':'Обычная крутка';
  $('quote').textContent=[warning,odds].filter(Boolean).join(' · ')||(rollKind==='scam'?'Повышен шанс легендарных и реликтовых вещей.':'Количество · '+n+'  /  Стоимость · '+cost+' Е');
  $('spin').textContent=rolling?'Крутится…':!session?'Войти по коду':valid&&Number.isFinite(price)?'Крутить за '+cost+' Е':'Крутить';
  $('spin').disabled=rolling||!!session&&(!valid||!Number.isFinite(price)||cost>budget())
@@ -99,8 +100,8 @@ $('spin').onclick=async()=>{
  if(!session)return login();
  if(rolling||$('spin').disabled)return;
  const user=session,control=rollKind,n=count(),price=data.rollPrices[control];
- if(!confirm('Круток: '+n+'. Списать '+(price*n)+' ешек?'))return;
- rolling=true;quote();$('prizes').replaceChildren();$('reel').replaceChildren();$('rollTitle').textContent='Запрашиваю результат…';
+ if(!await askAction(control==='scam'?'С повышенным шансом':'Крутки · '+n,'Списать '+fmt(price*n)+' ешек?','Крутить')||rolling)return;
+ rolling=true;quote();$('prizes').replaceChildren();$('reel').replaceChildren();$('rollTitle').textContent='Запрашиваю результат…';$('rollPage').classList.add('spinning');
  try{
  const d=await call('/action',user.key,{action:'command',control,fields:control==='roll'?[String(n)]:[],price,requestId:crypto.randomUUID()});
  if(session!==user)return;
@@ -127,12 +128,22 @@ $('spin').onclick=async()=>{
  }
  $('prizes').replaceChildren(...[...counts.values()].map(({prize,total})=>prizeCard({...prize,name:prize.name+(total>1?' ×'+total:'')})));
  }catch{if(session===user)$('rollTitle').textContent='Связь прервалась. Проверь инвентарь перед повтором.'}
- finally{rolling=false;if(user===session)await sync(true);quote()}
+ finally{rolling=false;$('rollPage').classList.remove('spinning');if(user===session)await sync(true);quote()}
 };
 
 
 const match=p=>setsForViewer().find(s=>Object.keys(s.parts).every(k=>s.parts[k]===baseId(p[k])));
-function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
+function askAction(heading,detail,label){
+ const who=session;
+ return new Promise(resolve=>{
+  const d=el('dialog','','verifyAction'),a=el('div','','row');
+  const cancel=btn('Отмена',()=>d.close()),yes=btn(label,()=>d.close('ok'),'gold');
+  a.append(cancel,yes);d.append(el('h2',heading),el('p',detail),a);
+  d.onclose=()=>{d.remove();resolve(d.returnValue==='ok'&&who===session)};
+  document.body.append(d);d.showModal();cancel.focus()
+ })
+}
+function toast(t){($('inspect').open?$('inspect'):document.body).append($('toast'));$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
 function sample(p,mini=false){
  const b=el('div','','bubble');
  for(const [k,c] of Object.entries({background:'slot-background',frame:'slot-frame',name:'name',text:'text',charm:'slot-charm'})){
@@ -182,6 +193,7 @@ function profile(){
  const user=$('heroName');user.textContent=session?'@'+session.login:'Твой лесной профиль';
  $('heroSubtitle').textContent=!session?'Войди по коду, чтобы увидеть свои награды и оформить сообщения.':!stat?'Жду данные от Pulse…':(data?.streamStreak?.attended?'Этот эфир засчитан':'Прогресс на канале Темыча');
  $('heroAction').textContent=session?'Мой гардероб':'Войти по коду';
+ window.atelier?.refresh();
  $('heroAction').onclick=()=>session?select('studio'):login();
  const best=[...got].sort((a,b)=>b.tier/b.tiers-a.tier/a.tiers)[0];
  $('emblem').replaceChildren();if(best)$('emblem').append(medal(badgeById(activeIds()[0])||best));else{const img=el('img');img.src='art/lantern.webp';img.alt='';$('emblem').append(img)}
@@ -189,7 +201,7 @@ function profile(){
  const sets=setsForViewer(),done=sets.filter(complete).length;
  const cards=[[data?.unlimited?'∞':fmt(data?.balance),'Ешек на счету','coin'],[got.length+' / '+achievements.length,'Достижения','chat-achievement-crown'],[done+' / '+sets.length,'Коллекции','section-design'],[fmt(data?.streamStreak?.current),'Стрик · рекорд '+fmt(data?.streamStreak?.best),'chat-achievement-days-6']];
  $('profileStats').replaceChildren(...cards.map(([n,v,src],idx)=>{
- const c=btn('',()=>{if(idx===2){browseMode='sets';select('catalog');progressFilter='full';draw();$('progress').scrollIntoView({block:'center'})}else if(idx===0){select('studio');chooseMode('shop')}else{progressView='all';profile();$('paths').scrollIntoView({behavior:'smooth'})}},'stat');
+ const c=btn('',()=>{if(idx===2){browseMode='sets';select('catalog');progressFilter='full';draw();$('progress').scrollIntoView({block:'center'})}else if(idx===0){select('studio');chooseMode('shop')}else{progressView='all';profile();window.atelier?.progress(true);$('paths').scrollIntoView({behavior:'smooth'})}},'stat');
  const image=el('img');image.src='art/'+src+'.webp';image.alt='';c.append(image,el('strong',n),el('span',v));return c}));
  $('badgeRoom').hidden=!stat;
  const active=activeIds(),chosen=badgeDraft??active,limit=data?.badgeState?.limit??3;
@@ -238,7 +250,7 @@ function achievementInfo(a){
  const badge=el('p',earned(a.id)?'✓ Достижение открыто':'Уровень '+a.tier+' из '+a.tiers);
  if(a.bonus)badge.textContent+=' · +'+fmt(a.bonus)+' Е';
  const nodes=[img,copy,badge];
- if(data?.profile?.available?.includes(a.id))nodes.push(btn((badgeDraft??activeIds()).includes(a.id)?'Снять значок':'Примерить значок',()=>{$('modal').close();chooseBadge(a);$('badgeRoom').scrollIntoView({behavior:'smooth'})},'gold'));
+ if(data?.profile?.available?.includes(a.id))nodes.push(btn((badgeDraft??activeIds()).includes(a.id)?'Снять значок':'Примерить значок',()=>{$('modal').close();chooseBadge(a);window.atelier?.progress(false);$('badgeRoom').scrollIntoView({behavior:'smooth'})},'gold'));
  modal(nameOf(a),...nodes)
 }
 async function saveBadges(control,ids=[]){
@@ -307,6 +319,7 @@ function browsePreview(){
  $('hint').textContent=set?'Эффект коллекции включается в чате, когда надеты все пять предметов.':'Обычное появление сообщения. Выбери полную коллекцию для её эффекта.';
 }
 function chooseMode(key,slot='all'){
+ $('inspect').close();
  progressFilter='all';
  if(page==='catalog'){browseMode=key;browseSlot=slot}
  else{mode=key;tab=slot}$('search').value='';onlyAffordable=false;
@@ -320,6 +333,7 @@ function ownedParts(p){
  return Object.fromEntries(Object.entries(p).filter(([slot,id])=>option(id)?.slotKey===slot).map(([slot,id])=>[slot,option(id).id]))
 }
 function tryOn(p){
+ if(['catalog','saved'].includes(page)&&!$('inspect').open)$('inspect').showModal();
  if(page==='catalog'){
   browse={...p};shownKey='';draw();
   if(matchMedia('(max-width:940px)').matches)$('sample').scrollIntoView({block:'center',behavior:'smooth'});
@@ -371,11 +385,11 @@ function preview(){
  $('reset').disabled=!!data&&!changed;
  $('draft').hidden=!data||!draftAvailable||!following||!draft.parts||!Object.keys(ownedParts(draft.parts)).length||compare(actual,{...actual,...ownedParts(draft.parts)});
  const missing=ids.some(i=>!art(i)&&!editions.files[i]);
- $('hint').textContent=(missing?'Для части предметов нет изображения. ':'')+(data?(changed?'Стрелкой отмечена примерка. Изменения появятся в чате после нажатия «Надеть».':'Выбери предмет в гардеробе или нажми на нужное место в списке.'):'Войди по коду, чтобы увидеть свои вещи и цены. Примерять можно без входа.');
+ $('hint').textContent=(missing?'Для части предметов нет изображения. ':'')+(data?(changed?'Примерка · изменения ещё не применены':''):'Войди по коду, чтобы увидеть свои вещи и цены. Примерять можно без входа.');
 }
 function draw(){
  const browsing=page==='catalog';
- $('pageTitle').textContent=browsing?'Каталог оформлений':page==='saved'?'Мои сборки':'Оформление чата';
+ $('pageTitle').textContent=browsing?'Каталог':page==='saved'?'Мои сборки':'Гардероб';
  $('offers').hidden=!browsing;
  $('save').parentElement.hidden=browsing;
  $('replay').hidden=!browsing&&!!session&&!data;
@@ -428,7 +442,7 @@ function draw(){
  const cards=$('cards');cards.replaceChildren();
  if(!rows.length){
  const empty=el('div','','empty');empty.append(el('p',saved&&!looks.length?'Сохрани первую сборку в мастерской.':group==='mine'&&!query?'В этой категории пока нет вещей.':'Здесь пока ничего нет.'));
- if(!saved)empty.append(data&&!browsing?(group==='mine'?btn('В магазин',()=>chooseMode('shop',tab)):btn('К моим вещам',()=>chooseMode('mine'))):btn('В каталог',()=>chooseMode('all')));cards.append(empty)
+ if(saved)empty.append(btn('Создать сборку',()=>select('studio'),'gold'));else empty.append(data&&!browsing?(group==='mine'?btn('В магазин',()=>chooseMode('shop',tab)):btn('К моим вещам',()=>chooseMode('mine'))):btn('В каталог',()=>chooseMode('all')));cards.append(empty)
  }
 
  for(const i of rows){
@@ -442,7 +456,7 @@ function draw(){
  else if(art(i.id)||editions.files[i.id]){
   m.classList.add('single',i.slot);
   const swatch=sample({[i.slot]:i.id},true);
-  if(i.slot==='name')swatch.querySelector('.chat-name').textContent=$('nick').value.slice(0,14)||'Темыч';
+  if(i.slot==='name')swatch.querySelector('.chat-name').textContent=$('nick').value.slice(0,matchMedia('(max-width:650px)').matches?7:14)||'Темыч';
   if(i.slot==='text')swatch.querySelector('.chat-text').textContent='Привет, чат!';
   m.append(swatch);
   
@@ -451,7 +465,7 @@ function draw(){
  const line=el('div','','itemLine');line.append(el('strong',i.name));
  if(equipped)line.append(el('b','Надето','worn'));
  else if(!sets&&own(i.id))line.append(el('b','Моё','mine'));
- else if(active)line.append(el('b','Примерка','tested'));
+ else if(active&&!browsing)line.append(el('b','Примерка','tested'));
  n.append(m,line,el('span',desc));
  if(!sets&&rarity(i.id))n.append(tag(rarity(i.id)));
  if(sets&&data){
@@ -461,7 +475,7 @@ function draw(){
  }
  wrap.append(n);
  if(!browsing&&sets&&data&&!blocked&&Object.keys(ownedParts(i.parts)).length<Object.keys(p).length)wrap.append(btn('Примерить собранное',()=>tryOn(p),'itemAction'));
- if(saved)wrap.append(btn('Удалить',()=>{if(confirm('Удалить сборку «'+i.name+'» с этого устройства?')){looks=looks.filter(x=>x!==i);write(localStorage,'looks',looks);draw()}},'quiet'));
+ if(saved)wrap.append(btn('Удалить',async()=>{if(await askAction(i.name,'Удалить сборку с этого устройства?','Удалить')){looks=looks.filter(x=>x!==i);write(localStorage,'looks',looks);draw()}},'quiet'));
  else if(!sets&&data){
  let action;
  if(browsing&&own(i.id))action=el('span',available(i.id),'availability');
@@ -476,7 +490,7 @@ function draw(){
 async function transact(id,kind){
  if(!session||applying||!data)return;
  const user=session,offer=shop(id),entry=own(id);
- if(kind==='buy'&&(!offer||!confirm('Купить «'+offer.name+'» за '+offer.price+' ешек?')))return;
+ if(kind==='buy'&&(!offer||!await askAction(offer.name,'Списать '+fmt(offer.price)+' ешек?','Купить')||applying))return;
  if(kind!=='buy'&&!entry)return;
  applying=true;draw();
  try{
@@ -501,7 +515,7 @@ $('draft').onclick=()=>tryOn(draft.parts);
 $('reset').onclick=()=>{if(data)return current();parts={...catalog.sets[0].parts};$('search').value='';persist();draw()};
 $('save').onclick=()=>{
  const input=el('input');input.placeholder='Название сборки';input.maxLength=42;input.value=match(parts)?.name||'Сборка '+(looks.length+1);
- const save=btn('Сохранить',()=>{const name=input.value.trim();if(!name)return input.focus();if(looks.some(i=>i.name===name)&&!confirm('Обновить сборку «'+name+'»?'))return;
+ const save=btn('Сохранить',async()=>{const name=input.value.trim();if(!name)return input.focus();if(looks.some(i=>i.name===name)&&!await askAction(name,'Заменить сохранённую сборку?','Заменить'))return;
  const next=[{name,parts:{...parts}},...looks.filter(i=>i.name!==name)];if(write(localStorage,'looks',next)){looks=next;$('modal').close();draw();toast('Сборка сохранена в этом браузере')}},'gold');
  input.onkeydown=e=>{if(e.key==='Enter')save.click()};modal('Сохранить сборку',el('p','Ник и сообщение останутся в примерочной.'),input,save);input.select()
 };
@@ -642,7 +656,7 @@ window.addEventListener('storage',e=>{if(e.key==='forest:session')location.reloa
 $('login').onclick=()=>{stayInCatalog=false;login()};
 $('apply').onclick=async()=>{
  const list=Object.values(parts).filter(id=>own(id)&&!own(id).equipped);
- if(applying||!session||!list.length||!confirm('Надеть в чате Twitch без покупки?\n'+list.map(title).join(', ')))return;
+ if(applying||!session||!list.length||!await askAction('Надеть в чате Twitch?',list.map(title).join(', '),'Надеть'))return;
  const user=session;applying=true;preview();let count=0;
  try{for(const id of list){if(user!==session)break;const d=await call('/action',user.key,{action:'equip',design:id,requestId:crypto.randomUUID()});if(d.status!=='equipped')break;count++;if(count<list.length)await sleep(800)}}
  catch{}finally{applying=false;await sync(true);draw();toast('Надето '+count+' из '+list.length+(count<list.length?'. Проверь инвентарь.':''))}
@@ -650,10 +664,11 @@ $('apply').onclick=async()=>{
 function panel(){
  const body=$('liveBody');body.replaceChildren();
  if(!session){body.append(el('p','Войди, чтобы открыть баланс, покупки, игры, голосования и чат.'),btn('Войти по коду',login,'gold'));return}
- const f=el('iframe');f.title='Виджет Twitch Pulse';f.src='panel.html?v=6';body.append(f)
+ const f=el('iframe');f.title='Виджет Twitch Pulse';f.src='panel.html?v=10';body.append(f)
 }
 window.addEventListener('message',e=>{const f=document.querySelector('iframe');if(!f||e.origin!==location.origin||e.source!==f.contentWindow||!session)return;if(e.data?.wardrobe==='profile'){select('profile');return}if(['mine','shop','sets'].includes(e.data?.wardrobe)){select('studio');chooseMode(e.data.wardrobe);document.querySelector('.shelf').scrollIntoView({behavior:'smooth'});return}if(e.data?.ready)e.source.postMessage({session:session.key},location.origin);if(e.data?.expired)forget()});
 function select(key){
+ window.atelier?.page(key);
  const hub=['orders','leaders'].includes(key);
  $('hub').hidden=!hub;
  document.body.dataset.page=key;
