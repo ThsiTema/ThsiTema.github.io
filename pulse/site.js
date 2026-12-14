@@ -507,7 +507,7 @@ $('save').onclick=()=>{
 };
 $('info').onclick=()=>modal('Как это работает',el('p','Выбери коллекцию и меняй отдельные элементы. Кнопка «Повторить анимацию» запускает эффект ещё раз. В эфире масштаб, эффекты и шрифты могут отличаться.'),el('p','Текст, ник и подборки остаются в браузере. Вход по коду открывает твой инвентарь и действия виджета, когда Pulse у Темыча запущен.'),el('p','Сессия действует до 30 дней в этом браузере. Нажми на ник, чтобы выйти.'),btn('Очистить локальные данные',()=>{if(confirm('Удалить примерку и все сборки на этом устройстве?')){localStorage.removeItem('forest:looks');localStorage.removeItem('forest:draft');location.reload()}}));
 async function call(path,key,body){
- const r=await fetch(api+path,{method:['/state','/site/rarities'].includes(path)?'GET':'POST',headers:{...(key?{Authorization:'Bearer '+key}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+ const r=await fetch(api+path,{method:['/state','/site/rarities','/site/hub'].includes(path)?'GET':'POST',headers:{...(key?{Authorization:'Bearer '+key}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
  if(r.status===401)return {status:'expired'};return r.json()
 }
 const sleep=t=>new Promise(resolve=>setTimeout(resolve,t));
@@ -520,6 +520,8 @@ function account(){
 
  $('login').textContent=session?'@'+session.login:'Войти по коду';
  $('account').textContent=data?(data.unlimited?'∞ ешек':(data.balance??0)+' ешек'):session?'Нет связи с Pulse':'Локальная примерка';
+ window.forestHub?.update();
+ if(page==='orders'||page==='leaders')return;
  if(page==='profile'){profile();return}if(page==='gacha'){quote();return}if(page!=='live')draw()
 }
 let socket,reconnect,backoff=1000,backup,connected=false;
@@ -549,7 +551,7 @@ function connect(){
   const next=d.status==='online'&&d.linked?d:null;
   const redraw=JSON.stringify([data?.balance,data?.owned,data?.shop,data?.collectedDesigns,data?.rollPrices,data?.purchaseLimit,data?.profile,data?.badgeState,data?.streamStreak])!==JSON.stringify([next?.balance,next?.owned,next?.shop,next?.collectedDesigns,next?.rollPrices,next?.purchaseLimit,next?.profile,next?.badgeState,next?.streamStreak]) || !data;
   data=next;
-  if(redraw)account();
+  if(redraw)account();else window.forestHub?.update();
   document.querySelector('#liveBody iframe')?.contentWindow.postMessage({update:d},location.origin)
  };
  ws.onclose=e=>{if(ws!==socket)return;if(e.code===4001){forget();toast('Сессия завершена. Войди снова.')}else retry()};
@@ -652,15 +654,19 @@ function panel(){
 }
 window.addEventListener('message',e=>{const f=document.querySelector('iframe');if(!f||e.origin!==location.origin||e.source!==f.contentWindow||!session)return;if(e.data?.wardrobe==='profile'){select('profile');return}if(['mine','shop','sets'].includes(e.data?.wardrobe)){select('studio');chooseMode(e.data.wardrobe);document.querySelector('.shelf').scrollIntoView({behavior:'smooth'});return}if(e.data?.ready)e.source.postMessage({session:session.key},location.origin);if(e.data?.expired)forget()});
 function select(key){
- progressFilter='all';page=key;$('person').hidden=key!=='profile';$('rollPage').hidden=key!=='gacha';$('work').hidden=key==='live'||key==='gacha'||key==='profile';$('panel').hidden=key!=='live';$('search').value='';
+ const hub=['orders','leaders'].includes(key);
+ $('hub').hidden=!hub;
+ document.body.dataset.page=key;
+ if(page!==key){window.scrollTo(0,0);window.forestHub?.enter(key)}
+ progressFilter='all';page=key;$('person').hidden=key!=='profile';$('rollPage').hidden=key!=='gacha';$('work').hidden=hub||key==='live'||key==='gacha'||key==='profile';$('panel').hidden=key!=='live';$('search').value='';
  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.id===key);
- if(['live','gacha','profile'].includes(key)&&$('sample').firstElementChild){fx.remove($('sample').firstElementChild);shownKey=''}
+ if((hub||['live','gacha','profile'].includes(key))&&$('sample').firstElementChild){fx.remove($('sample').firstElementChild);shownKey=''}
  if(key==='live')panel();else{$('liveBody').replaceChildren();account();sync()}
 }
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>select(b.id);
 $('jumpShelf').onclick=()=>document.querySelector('.shelf').scrollIntoView({behavior:'smooth'});
 if(session&&session.expires<=Date.now())forget();
-select(session?'profile':'catalog');magic().then(done=>{if(!done)connect()});window.addEventListener('online',sync);
+select('profile');magic().then(done=>{if(!done)connect()});window.addEventListener('online',sync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&page!=='live')sync()})
 
 call('/site/rarities').then(d=>{if(d.status==='ok'){rarities=d.items||ranks;achievements=d.achievements||defaultAchievements;profileKey='';account()}}).catch(()=>{});
