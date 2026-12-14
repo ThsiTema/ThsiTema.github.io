@@ -1097,7 +1097,7 @@ function drawControlGroups(groups) {
       && !(name === 'Игры и истории' && state?.coin?.enabled)) continue;
     const [art, hint] = actionGroups[name] ?? ['links', ''];
     const tile = button(name, () => {
-      if (shop) navigate(shopPage(Array.isArray(state?.shop) ? 'designs' : 'actions'));
+      if (shop) { if(Array.isArray(state?.shop))navigate(shopPage('designs'));else parent.postMessage({wardrobe:'orders'},location.origin); }
       else if (name === ideas && idea) openControl(idea, ideas);
       else if (name === 'Аукцион' && flowControls('auction').length) openFlow('auction');
       else if (name === 'Прогнозы и дуэли' && flowControls('wagers').length) openFlow('wagers');
@@ -1907,7 +1907,7 @@ get('link').onclick = () => helper?.actions.requestIdShare();
 get('site-back').onclick = goBack;
 get('retry-controls').onclick = loadControls;
 get('shop-designs').onclick = () => switchShopTab('designs');
-get('shop-actions').onclick = () => switchShopTab('actions');
+get('shop-actions').onclick = () => parent.postMessage({wardrobe:'orders'},location.origin);
 for (const [formId, control] of [['story-answer', 'forest-line'], ['run-story-answer', 'run-story']]) {
   const form = get(formId);
   form.addEventListener('submit', event => {

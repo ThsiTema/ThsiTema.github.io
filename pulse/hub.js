@@ -22,7 +22,7 @@ function coin(v){const n=el('span','','cost'),img=el('img');img.src='art/coin.we
 function jump(k){select(k)}
 function quick(){
  const q=$('shortcuts');q.replaceChildren();
- for(const id of ['challenge','drawing','track','video']){
+ for(const id of ['challenge','drawing','proposal','video']){
   const b=btn('',()=>{direct=id;jump('orders');if(!session)login()},'miniAction');
   b.append(art(id),el('b',defs[id][1]));q.append(b)
  }
@@ -52,6 +52,7 @@ function update(){
  if(!hubPage())return;
  const s=[page,session?.login,!!data,data?.balance,data?.orderingOpen,!!payload].join('|');
  if(stamp===s)return;
+ if(!pending&&$('modal').open&&$('orderForm'))$('orderForm').dispatchEvent(new Event('availability'));
  stamp=s;if(!payload&&!loading&&session&&!failed)loadHub();else render()
 }
 function render(){
@@ -95,13 +96,13 @@ function render(){
   copy.append(el('small',note),el('h2',defs[x.id][1]),coin(x.price),cta);
   focus.replaceChildren(art(x.id),copy)
  }
- for(const id of Object.keys(defs)){
+ for(const id of ['question','challenge','drawing','proposal','video','track','dub','swap','scene']){
   const x=payload.items.find(x=>x.id===id);if(!x||filter==='reserve'&&!x.reserve)continue;
   const wait=!live&&!x.reserve;
   const b=btn('',()=>order(x),'offer'),caption=el('div','','offerCaption');
   caption.append(el('strong',defs[id][1]),coin(x.price));
   const note=wait?'Только в эфире':x.reserve?(live?'Сейчас или позже':'Купить заранее'):'В эфире';
-  b.append(art(id),el('span',note,'availability'),caption);
+  b.dataset.kind=id;b.append(art(id),el('span',note,'availability'),caption);
   b.disabled=wait||!data||failed||pending;b.style.setProperty('--i',menu.children.length);
   b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')feature(x,b,note)});
   b.onfocus=()=>feature(x,b,note);
@@ -130,10 +131,10 @@ function confirmUse(x){
 }
 function order(x){
  if(!session||!data||failed||pending)return;
- const k=x.id,def=defs[k];if(!def)return;
+ const k=x.id,def=defs[k];if(!def||(!x.reserve&&!data.orderingOpen))return;
  const box=el('form');box.id='orderForm';
  const options=payload.choices?.[k==='video'?'approved-video':k]||{};
- const field=el('input');field.placeholder=def[2];field.setAttribute('aria-label',def[2]);field.maxLength=k==='video'?480:200;
+ const field=el('input');field.placeholder=def[2];field.setAttribute('aria-label',def[2]);field.maxLength=k==='video'?480:k==='proposal'?100:200;
  const picked=el('div','','pickList'),timing=el('div','','timing'),notice=el('p','','orderNote'),submit=el('button','','gold');
  submit.type='submit';let choice='',reserve=!data.orderingOpen&&x.reserve;
  box.append(art(k));
@@ -147,6 +148,11 @@ function order(x){
   if(x.reserve&&data?.orderingOpen)timing.replaceChildren(...['Сейчас','На потом'].map((t,i)=>chip(t,reserve===!!i,()=>{reserve=!!i;redraw()})));
   for(const b of box.querySelectorAll('button:not(.gold)'))b.type='button'
  }
+ box.addEventListener('availability',()=>{
+  if(!data||(!x.reserve&&!data.orderingOpen)){$('modal').close();toast('Заказ сейчас недоступен');return}
+  if(!data.orderingOpen){reserve=true;timing.replaceChildren()}
+  redraw()
+ });
  field.oninput=()=>{if(k==='video'){choice='';for(const b of picked.children)b.setAttribute('aria-pressed',false)}redraw()};
  if(!hasText||k==='video'||k==='dub'){
   const entries=Object.entries(options);
@@ -168,7 +174,7 @@ function order(x){
  box.onsubmit=e=>{
   e.preventDefault();if(submit.disabled)return;
   const text=field.value.trim();
-  const a=['scene','proposal'].includes(k)?{action:'command',control:k,fields:[choice||text]}:{action:'site-order',kind:k,price:x.price,reserve,key:choice,text};
+  const a=k==='scene'?{action:'command',control:k,fields:[choice||text]}:{action:'site-order',kind:k,price:x.price,reserve,key:choice,text};
   send(submit,a)
  };
  modal(def[1],box)

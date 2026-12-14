@@ -666,9 +666,9 @@ $('apply').onclick=async()=>{
 function panel(){
  const body=$('liveBody');body.replaceChildren();
  if(!session){body.append(el('p','Войди, чтобы открыть баланс, покупки, игры, голосования и чат.'),btn('Войти по коду',login,'gold'));return}
- const f=el('iframe');f.title='Виджет Twitch Pulse';f.src='panel.html?v=11';body.append(f)
+ const f=el('iframe');f.title='Виджет Twitch Pulse';f.src='panel.html?v=12';body.append(f)
 }
-window.addEventListener('message',e=>{const f=document.querySelector('iframe');if(!f||e.origin!==location.origin||e.source!==f.contentWindow||!session)return;if(e.data?.wardrobe==='profile'){select('profile');return}if(['mine','shop','sets'].includes(e.data?.wardrobe)){select('studio');chooseMode(e.data.wardrobe);document.querySelector('.shelf').scrollIntoView({behavior:'smooth'});return}if(e.data?.ready)e.source.postMessage({session:session.key},location.origin);if(e.data?.expired)forget()});
+window.addEventListener('message',e=>{const f=document.querySelector('iframe');if(!f||e.origin!==location.origin||e.source!==f.contentWindow||!session)return;if(['profile','orders'].includes(e.data?.wardrobe)){select(e.data.wardrobe);return}if(['mine','shop','sets'].includes(e.data?.wardrobe)){select('studio');chooseMode(e.data.wardrobe);document.querySelector('.shelf').scrollIntoView({behavior:'smooth'});return}if(e.data?.ready)e.source.postMessage({session:session.key},location.origin);if(e.data?.expired)forget()});
 function select(key){
  window.stageView?.leave(key);window.atelier?.page(key);
  const hub=['orders','leaders'].includes(key);
